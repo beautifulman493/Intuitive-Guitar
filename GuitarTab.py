@@ -68,7 +68,6 @@ tab.editTab(1, 1, 4)
 print(tab)
 print('\n')
 
-
 tab.removeTab(0, 0)
 print(tab)
 print('\n')
