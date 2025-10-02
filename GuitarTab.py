@@ -7,7 +7,7 @@ class GuitarTab:
         self.data = np.zeros((strings, length)) - 1   #-1 means no tab
         self.curr = 0                                 
 
-    def addTab(self, stringIdx, fret):
+    def addLine(self, stringIdx, fret):
         if self.curr < self.length:
             self.data[stringIdx, self.curr] = fret
             self.curr += 1
@@ -15,14 +15,14 @@ class GuitarTab:
             self.doubleLength()
             self.addTab(stringIdx, fret)
 
-    def editTab(self, lengthIdx, stringIdx, fret):
+    def editLine(self, lengthIdx, stringIdx, fret):
         if 0 <= lengthIdx < self.length and 0 <= stringIdx < self.strings:
             self.data[stringIdx, lengthIdx] = fret
         else:
             print("Invalid indices for edit.")
 
 
-    def removeTab(self, lengthIdx, stringIdx):
+    def removeLine(self, lengthIdx, stringIdx):
         self.editTab(lengthIdx, stringIdx, -1)
     
 
