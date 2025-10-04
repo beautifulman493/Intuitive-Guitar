@@ -1,0 +1,64 @@
+import tkinter as tk
+from GuitarTab import GuitarTab
+class GUI:
+    
+    def __init__(self):
+        root = tk.Tk()
+        self.tab = GuitarTab()
+        self.canvas = tk.Canvas(root, width=800, height=400, bg="white")
+        self.canvas.pack(pady=20, padx=20)
+        # save_button = self.canvas.create_rectangle(50, 50, 150, 100, fill="#3c8ed6", outline="", tags="button1")
+        # self.canvas.create_text(100, 75, text="Save", fill="red", font=("Helvetica", 12, "bold"), tags="button1")
+        # self.canvas.tag_bind("button1", "<Button-1>", lambda event: self.on_button_click(event, "Cancel"))
+        # self.canvas.tag_bind("button1", "<Enter>", self.on_button_enter)
+        # self.canvas.tag_bind("button1", "<Leave>", self.on_button_leave)
+        #self.tab.doubleLength()
+
+        # this part is for testing purposes (you are free to delete if no longer necessary)
+        self.tab.curr += 1
+        self.tab.addNote(5, 3)
+        self.tab.addNote(4, 5)
+        self.tab.curr -= 1
+        self.tab.addNote(3, 5)
+
+        self.renderTab()
+        root.mainloop()
+
+    def returnTags(self, event):
+        id = event.widget.find_withtag("current")
+        return event.widget.gettags(id)
+    
+    def cellClick(self, event):
+        stringIndex, lineIndex = map(int, self.returnTags(event)[2].split("-")) # map(int) makes them all ints instead of strings
+        print("CELL INDEX:", stringIndex, lineIndex) 
+    def cellHoverEnter(self, event):
+        cellIndex = self.returnTags(event)[2]
+        self.canvas.itemconfig(f"background&&{cellIndex}", fill="#808181") # change the background, not the text 
+    def cellHoverLeave(self, event):
+        cellIndex = self.returnTags(event)[2]
+        self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text 
+
+    def renderTab(self):
+        spacingY = 10
+        spacingX = 5
+        noteSizeX = 30
+        noteSizeY = 20
+        for string in range(self.tab.strings):
+            for line in range(self.tab.length):
+                currX1 = (line*noteSizeX)
+                currY1 = (string*noteSizeY)
+
+                # separate tags are needed so you can change the color of only the background 
+                cellTag = ("cell", "background", f"{string}-{line}")
+                textTag = ("cell", "text", f"{string}-{line}")
+
+                self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
+                fretValue = self.tab.getNote(string,line)
+                if fretValue == -1: # if fret is empty, then display as empty (not as -1)
+                    fretValue = ""
+                self.canvas.create_text((currX1 + currX1+noteSizeX)/2, (currY1 + currY1+noteSizeY)/2, 
+                                        text=fretValue, fill="white", font=("Helvetica", 8, "bold"), tags=textTag)
+                
+        self.canvas.tag_bind("cell", "<Button-1>", self.cellClick)
+        self.canvas.tag_bind("cell", "<Enter>", self.cellHoverEnter)
+        self.canvas.tag_bind("cell", "<Leave>", self.cellHoverLeave)

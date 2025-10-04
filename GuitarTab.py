@@ -7,25 +7,27 @@ class GuitarTab:
         self.data = np.zeros((strings, length)) - 1   #-1 means no tab
         self.curr = 0                                 
 
-    def addLine(self, stringIdx, fret):
+    def addNote(self, stringIdx, fret):
         if self.curr < self.length:
             self.data[stringIdx, self.curr] = fret
             self.curr += 1
         else:
             self.doubleLength()
-            self.addTab(stringIdx, fret)
+            self.addNote(stringIdx, fret)
 
-    def editLine(self, lengthIdx, stringIdx, fret):
+    def editNote(self, lengthIdx, stringIdx, fret):
         if 0 <= lengthIdx < self.length and 0 <= stringIdx < self.strings:
             self.data[stringIdx, lengthIdx] = fret
         else:
             print("Invalid indices for edit.")
 
 
-    def removeLine(self, lengthIdx, stringIdx):
-        self.editTab(lengthIdx, stringIdx, -1)
+    def removeNote(self, lengthIdx, stringIdx):
+        self.editNote(lengthIdx, stringIdx, -1)
     
-
+    def getNote(self, string, line):
+        return int(self.data[string, line]) # numpy uses floats, so return as int 
+    
     def __str__(self):
         return str(self.data)
     
@@ -51,47 +53,47 @@ class GuitarTab:
 
 
 
-#Testing
-tab = GuitarTab(strings=6, length=4)
+# #Testing
+# tab = GuitarTab(strings=6, length=4)
 
-print(tab)
-print('\n')
+# print(tab)
+# print('\n')
 
-tab.addTab(0, 1)
-tab.addTab(1, 2)
-tab.addTab(2, 3)
+# tab.addNote(0, 1)
+# tab.addNote(1, 2)
+# tab.addNote(2, 3)
 
-print(tab)
-print('\n')
+# print(tab)
+# print('\n')
 
-tab.editTab(1, 1, 4)
-print(tab)
-print('\n')
+# tab.editNote(1, 1, 4)
+# print(tab)
+# print('\n')
 
-tab.removeTab(0, 0)
-print(tab)
-print('\n')
+# tab.removeNote(0, 0)
+# print(tab)
+# print('\n')
 
-tab.addTab(0, 5)
+# tab.addNote(0, 5)
 
-print(tab)
-print('\n')
+# print(tab)
+# print('\n')
 
-tab.addTab(0, 6)
-print(tab)
-print('\n')
+# tab.addNote(0, 6)
+# print(tab)
+# print('\n')
 
-print(tab.curr)
-print('\n')
+# print(tab.curr)
+# print('\n')
 
-tab.formattedPrint()
-print('\n')
+# tab.formattedPrint()
+# print('\n')
 
-for i in range(24):
-    tab.addTab(tab.curr % 6, tab.curr)
+# for i in range(24):
+#     tab.addNote(tab.curr % 6, tab.curr)
 
-tab.formattedPrint()
+# tab.formattedPrint()
 
-print(tab.length)
-print(tab.curr)
+# print(tab.length)
+# print(tab.curr)
 
