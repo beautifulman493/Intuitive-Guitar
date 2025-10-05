@@ -15,11 +15,12 @@ class GUI:
         #self.tab.doubleLength()
 
         # this part is for testing purposes (you are free to delete if no longer necessary)
-        self.tab.curr += 1
-        self.tab.addNote(5, 3)
-        self.tab.addNote(4, 5)
-        self.tab.curr -= 1
-        self.tab.addNote(3, 5)
+        self.tab.curr = [5, 3]
+        self.tab.addNote(3)
+        self.tab.curr = [4,3]
+        self.tab.addNote(5)
+        self.tab.curr = [3,3]
+        self.tab.addNote(5)
 
         self.renderTab()
         root.mainloop()

@@ -5,25 +5,21 @@ class GuitarTab:
         self.strings = strings
         self.length = length
         self.data = np.zeros((strings, length)) - 1   #-1 means no tab
-        self.curr = 0                                 
+        self.curr = [0,0] # string, column 
 
-    def addNote(self, stringIdx, fret):
-        if self.curr < self.length:
-            self.data[stringIdx, self.curr] = fret
-            self.curr += 1
+    def addNote(self, note): 
+        """Adds note at current position"""
+        if self.curr[1] < self.length:
+            self.data[self.curr[0], self.curr[1]] = note
         else:
             self.doubleLength()
-            self.addNote(stringIdx, fret)
-
-    def editNote(self, lengthIdx, stringIdx, fret):
-        if 0 <= lengthIdx < self.length and 0 <= stringIdx < self.strings:
-            self.data[stringIdx, lengthIdx] = fret
-        else:
-            print("Invalid indices for edit.")
-
+            self.addNote(note)
 
     def removeNote(self, lengthIdx, stringIdx):
         self.editNote(lengthIdx, stringIdx, -1)
+
+    def removeCurrNote(self):
+        self.data[self.curr[0], self.curr[1]] = -1
     
     def getNote(self, string, line):
         return int(self.data[string, line]) # numpy uses floats, so return as int 
@@ -38,7 +34,6 @@ class GuitarTab:
 
         self.data = new_data
         self.length = new_length
-
 
     def formattedPrint(self):
         for string in range(self.strings):
