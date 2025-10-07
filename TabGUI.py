@@ -5,8 +5,14 @@ class GUI:
     def __init__(self):
         root = tk.Tk()
         self.tab = GuitarTab()
+        self.selected_cell = None  # Track the currently selected cell
         self.canvas = tk.Canvas(root, width=800, height=400, bg="white")
         self.canvas.pack(pady=20, padx=20)
+        
+        # Add deselect button
+        deselect_button = tk.Button(root, text="Deselect", command=self.deselectCell, 
+                                      bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
+        deselect_button.pack(pady=10)
         # save_button = self.canvas.create_rectangle(50, 50, 150, 100, fill="#3c8ed6", outline="", tags="button1")
         # self.canvas.create_text(100, 75, text="Save", fill="red", font=("Helvetica", 12, "bold"), tags="button1")
         # self.canvas.tag_bind("button1", "<Button-1>", lambda event: self.on_button_click(event, "Cancel"))
@@ -31,13 +37,38 @@ class GUI:
     
     def cellClick(self, event):
         stringIndex, lineIndex = map(int, self.returnTags(event)[2].split("-")) # map(int) makes them all ints instead of strings
-        print("CELL INDEX:", stringIndex, lineIndex) 
+        print("CELL INDEX:", stringIndex, lineIndex)
+        
+        # Deselect previous cell if there is one
+        if self.selected_cell is not None:
+            prev_cell = f"{self.selected_cell[0]}-{self.selected_cell[1]}"
+            self.canvas.itemconfig(f"background&&{prev_cell}", fill="#585959")
+        
+        # Select the new cell
+        cellIndex = self.returnTags(event)[2]
+        self.selected_cell = (stringIndex, lineIndex)
+        self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")  # Light blue color 
     def cellHoverEnter(self, event):
         cellIndex = self.returnTags(event)[2]
-        self.canvas.itemconfig(f"background&&{cellIndex}", fill="#808181") # change the background, not the text 
+        stringIndex, lineIndex = map(int, cellIndex.split("-"))
+        # Only change color if this cell is not selected
+        if self.selected_cell != (stringIndex, lineIndex):
+            self.canvas.itemconfig(f"background&&{cellIndex}", fill="#808181") # change the background, not the text 
+    
     def cellHoverLeave(self, event):
         cellIndex = self.returnTags(event)[2]
-        self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text 
+        stringIndex, lineIndex = map(int, cellIndex.split("-"))
+        # Only change color back if this cell is not selected
+        if self.selected_cell != (stringIndex, lineIndex):
+            self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text
+    
+    def deselectCell(self):
+        """Deselect the currently selected cell"""
+        if self.selected_cell is not None:
+            cellIndex = f"{self.selected_cell[0]}-{self.selected_cell[1]}"
+            self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959")
+            self.selected_cell = None
+            print("Cell deselected") 
 
     def renderTab(self):
         spacingY = 10
