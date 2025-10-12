@@ -31,7 +31,7 @@ class GUI:
         self.tab.addNote(5)
         self.tab.curr = [3,3]
         self.tab.addNote(5)
-
+        root.bind("<Key>", self.insertNumber)
         self.renderTab()
         root.mainloop()
 
@@ -74,6 +74,38 @@ class GUI:
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959")
             self.selected_cell = None
             print("Cell deselected") 
+
+    
+    def insertNumber(self, event):
+        #If no cell is selected, return.
+        if self.selected_cell is None:
+            return
+        
+        #If the input isn't a digit, return.
+        self.input = event.char
+        if not self.input.isdigit():
+            return
+
+        #Stops the function if the number in selected cell is greater than 99.
+        string, line = self.selected_cell
+        note = self.tab.getNote(string, line)
+        if note != -1 and note > 9:
+            return
+        
+        if note == -1:
+            newNum = int(self.input)
+        else:
+            newNum = int(f"{note}{self.input}")
+        
+        #If the number we're adding to selected cell is more than 2 digits, return.
+        if newNum > 99:
+            return
+        
+        #Add new number to the data structure and re-render the tab.
+        self.tab.curr = [string, line]
+        self.tab.addNote(newNum)
+        self.renderTab()
+        
 
     def deleteCell(self):
         """Deletes content of current cell"""
