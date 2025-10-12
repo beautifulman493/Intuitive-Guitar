@@ -31,7 +31,7 @@ class GUI:
         self.tab.addNote(5)
         self.tab.curr = [3,3]
         self.tab.addNote(5)
-        root.bind("<Key>", self.insertNumber)
+        root.bind("<Key>", self.keyPressed)
         self.renderTab()
         root.mainloop()
 
@@ -66,7 +66,15 @@ class GUI:
         # Only change color back if this cell is not selected
         if self.selected_cell != (stringIndex, lineIndex):
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text
-    
+    def keyPressed(self, event): 
+        if self.selected_cell is None:
+            return
+        numPressed = event.char
+        if numPressed.isdigit():
+            self.insertNumber(numPressed)
+        elif event.keysym == "Delete":
+            self.deleteCell()
+        
     def deselectCell(self):
         """Deselect the currently selected cell"""
         if self.selected_cell is not None:
@@ -74,18 +82,14 @@ class GUI:
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959")
             self.selected_cell = None
             print("Cell deselected") 
-
     
-    def insertNumber(self, event):
+    def insertNumber(self, keyPressed):
         #If no cell is selected, return.
         if self.selected_cell is None:
             return
         
         #If the input isn't a digit, return.
-        self.input = event.char
-        if not self.input.isdigit():
-            return
-
+        
         #Stops the function if the number in selected cell is greater than 99.
         string, line = self.selected_cell
         note = self.tab.getNote(string, line)
@@ -93,27 +97,26 @@ class GUI:
             return
         
         if note == -1:
-            newNum = int(self.input)
+            newNum = int(keyPressed)
         else:
-            newNum = int(f"{note}{self.input}")
+            newNum = int(f"{note}{keyPressed}")
         
         #If the number we're adding to selected cell is more than 2 digits, return.
         if newNum > 99:
             return
         
         #Add new number to the data structure and re-render the tab.
-        self.tab.curr = [string, line]
+        # self.tab.curr = [string, line]
         self.tab.addNote(newNum)
         self.renderTab()
         
-
     def deleteCell(self):
         """Deletes content of current cell"""
         if self.selected_cell is not None:
             self.tab.removeCurrNote()
             self.renderTab()
             print("Content deleted")
-    
+
     def renderTab(self):
         spacingY = 10
         spacingX = 5
@@ -128,7 +131,10 @@ class GUI:
                 cellTag = ("cell", "background", f"{string}-{line}")
                 textTag = ("cell", "text", f"{string}-{line}")
 
-                self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
+                if (string, line) == self.selected_cell: # if currently selected cell
+                    self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#87CEEB", tags=cellTag)
+                else:
+                    self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
                 fretValue = self.tab.getNote(string,line)
                 if fretValue == -1: # if fret is empty, then display as empty (not as -1)
                     fretValue = ""
