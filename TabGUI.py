@@ -13,6 +13,10 @@ class GUI:
         deselect_button = tk.Button(root, text="Deselect", command=self.deselectCell, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
         deselect_button.pack(pady=10)
+        # Add delete button
+        delete_button = tk.Button(root, text="Delete", command=self.deleteCell, 
+                                      bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
+        delete_button.pack(pady=10)
         # save_button = self.canvas.create_rectangle(50, 50, 150, 100, fill="#3c8ed6", outline="", tags="button1")
         # self.canvas.create_text(100, 75, text="Save", fill="red", font=("Helvetica", 12, "bold"), tags="button1")
         # self.canvas.tag_bind("button1", "<Button-1>", lambda event: self.on_button_click(event, "Cancel"))
@@ -47,6 +51,7 @@ class GUI:
         # Select the new cell
         cellIndex = self.returnTags(event)[2]
         self.selected_cell = (stringIndex, lineIndex)
+        self.tab.curr = [stringIndex, lineIndex]
         self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")  # Light blue color 
     def cellHoverEnter(self, event):
         cellIndex = self.returnTags(event)[2]
@@ -70,6 +75,13 @@ class GUI:
             self.selected_cell = None
             print("Cell deselected") 
 
+    def deleteCell(self):
+        """Deletes content of current cell"""
+        if self.selected_cell is not None:
+            self.tab.removeCurrNote()
+            self.renderTab()
+            print("Content deleted")
+    
     def renderTab(self):
         spacingY = 10
         spacingX = 5
