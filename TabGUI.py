@@ -6,8 +6,35 @@ class GUI:
         root = tk.Tk()
         self.tab = GuitarTab()
         self.selected_cell = None  # Track the currently selected cell
+        self.selected_tuning = None  # Track the currently selected tuning label
         self.canvas = tk.Canvas(root, width=800, height=400, bg="white")
         self.canvas.pack(pady=20, padx=20)
+        
+        # Add dropdown for string count
+        string_frame = tk.Frame(root)
+        string_frame.pack(pady=5)
+        tk.Label(string_frame, text="Strings:", font=("Helvetica", 10)).pack(side=tk.LEFT, padx=5)
+        self.string_var = tk.StringVar(value="6")
+        string_dropdown = tk.OptionMenu(string_frame, self.string_var, "6", "7", "8", command=self.changeStringCount)
+        string_dropdown.config(font=("Helvetica", 10))
+        string_dropdown.pack(side=tk.LEFT)
+        
+        # Add tuning presets dropdown
+        tuning_frame = tk.Frame(root)
+        tuning_frame.pack(pady=5)
+        tk.Label(tuning_frame, text="Tuning:", font=("Helvetica", 10)).pack(side=tk.LEFT, padx=5)
+        self.tuning_var = tk.StringVar(value="Standard")
+        self.tuning_presets = {
+            "Standard": ['E', 'A', 'D', 'G', 'B', 'E'],
+            "Drop D": ['D', 'A', 'D', 'G', 'B', 'E'],
+            "Drop C": ['C', 'G', 'C', 'F', 'A', 'D'],
+            "DADGAD": ['D', 'A', 'D', 'G', 'A', 'D'],
+            "Open G": ['D', 'G', 'D', 'G', 'B', 'D'],
+            "Custom": []
+        }
+        tuning_dropdown = tk.OptionMenu(tuning_frame, self.tuning_var, "Standard", "Drop D", "Drop C", "DADGAD", "Open G", "Custom", command=self.changeTuningPreset)
+        tuning_dropdown.config(font=("Helvetica", 10))
+        tuning_dropdown.pack(side=tk.LEFT)
         
         # Add deselect button
         deselect_button = tk.Button(root, text="Deselect", command=self.deselectCell, 
@@ -34,6 +61,54 @@ class GUI:
         root.bind("<Key>", self.keyPressed)
         self.renderTab()
         root.mainloop()
+
+    def changeTuningPreset(self, preset_name):
+        """Change tuning based on preset selection"""
+        if preset_name != "Custom" and preset_name in self.tuning_presets:
+            tuning = self.tuning_presets[preset_name]
+            if len(tuning) == self.tab.strings:
+                self.tab.setTuning(tuning)
+                self.renderTab()
+
+    def tuningLabelClick(self, event):
+        """Handle click on tuning label to select it for editing"""
+        tags = self.returnTags(event)
+        if len(tags) > 0 and tags[0] == "tuning":
+            string_index = int(tags[1])
+            
+            # Deselect previous tuning label if there is one
+            if self.selected_tuning is not None:
+                self.canvas.itemconfig(f"tuning&&{self.selected_tuning}", fill="blue")
+            
+            # Deselect any selected cell
+            if self.selected_cell is not None:
+                prev_cell = f"{self.selected_cell[0]}-{self.selected_cell[1]}"
+                self.canvas.itemconfig(f"background&&{prev_cell}", fill="#585959")
+                self.selected_cell = None
+            
+            # Select the tuning label
+            self.selected_tuning = string_index
+            self.canvas.itemconfig(f"tuning&&{string_index}", fill="red")
+
+    def changeStringCount(self, value):
+        """Change the number of strings in the tab"""
+        new_string_count = int(value)
+        self.tab.strings = new_string_count
+        import numpy as np
+        old_data = self.tab.data
+        self.tab.data = np.zeros((new_string_count, self.tab.length)) - 1
+        # Copy over existing data up to the minimum of old and new string counts
+        copy_strings = min(old_data.shape[0], new_string_count)
+        self.tab.data[:copy_strings, :] = old_data[:copy_strings, :]
+        # Update tuning for new string count
+        if new_string_count == 7:
+            self.tab.tuning = ['B', 'E', 'A', 'D', 'G', 'B', 'E']  # 7-string standard
+        elif new_string_count == 8:
+            self.tab.tuning = ['F#', 'B', 'E', 'A', 'D', 'G', 'B', 'E']  # 8-string standard
+        else:
+            self.tab.tuning = ['E', 'A', 'D', 'G', 'B', 'E']  # 6-string standard
+        self.selected_cell = None
+        self.renderTab()
 
     def returnTags(self, event):
         id = event.widget.find_withtag("current")
@@ -67,21 +142,45 @@ class GUI:
         if self.selected_cell != (stringIndex, lineIndex):
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text
     def keyPressed(self, event): 
-        if self.selected_cell is None:
-            return
-        numPressed = event.char
-        if numPressed.isdigit():
-            self.insertNumber(numPressed)
-        elif event.keysym == "Delete":
-            self.deleteCell()
+        if self.selected_tuning is not None:
+            # Handle typing for tuning labels
+            char = event.char
+            if char.isalpha() or char == '#':
+                current_tuning = self.tab.getTuning(self.selected_tuning)
+                # Allow building up tuning string (e.g., "C" then "#" for "C#")
+                if len(current_tuning) < 3:  # Limit to reasonable length
+                    new_tuning = current_tuning + char.upper()
+                    self.tab.tuning[self.selected_tuning] = new_tuning
+                    self.tuning_var.set("Custom")
+                    self.renderTab()
+            elif event.keysym == "BackSpace":
+                current_tuning = self.tab.getTuning(self.selected_tuning)
+                if len(current_tuning) > 0:
+                    new_tuning = current_tuning[:-1]
+                    self.tab.tuning[self.selected_tuning] = new_tuning
+                    self.renderTab()
+            elif event.keysym == "Delete":
+                self.tab.tuning[self.selected_tuning] = ""
+                self.renderTab()
+        elif self.selected_cell is not None:
+            # Handle typing for cells
+            numPressed = event.char
+            if numPressed.isdigit():
+                self.insertNumber(numPressed)
+            elif event.keysym == "Delete":
+                self.deleteCell()
         
     def deselectCell(self):
-        """Deselect the currently selected cell"""
+        """Deselect the currently selected cell or tuning label"""
         if self.selected_cell is not None:
             cellIndex = f"{self.selected_cell[0]}-{self.selected_cell[1]}"
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959")
             self.selected_cell = None
-            print("Cell deselected") 
+            print("Cell deselected")
+        if self.selected_tuning is not None:
+            self.canvas.itemconfig(f"tuning&&{self.selected_tuning}", fill="blue")
+            self.selected_tuning = None
+            print("Tuning label deselected") 
     
     def insertNumber(self, keyPressed):
         #If no cell is selected, return.
@@ -122,9 +221,26 @@ class GUI:
         spacingX = 5
         noteSizeX = 30
         noteSizeY = 20
+        tuningLabelWidth = 25  # Width for tuning labels
+        
         for string in range(self.tab.strings):
+            # Draw tuning label for each string (clickable)
+            tuning_note = self.tab.getTuning(string)
+            currY1 = (string*noteSizeY)
+            
+            # Choose color based on selection
+            if self.selected_tuning == string:
+                label_color = "red"
+            else:
+                label_color = "blue"
+                
+            tuning_label = self.canvas.create_text(tuningLabelWidth/2, currY1 + noteSizeY/2, 
+                                   text=tuning_note, fill=label_color, 
+                                   font=("Helvetica", 10, "bold"),
+                                   tags=("tuning", str(string)))
+            
             for line in range(self.tab.length):
-                currX1 = (line*noteSizeX)
+                currX1 = tuningLabelWidth + (line*noteSizeX)
                 currY1 = (string*noteSizeY)
 
                 # separate tags are needed so you can change the color of only the background 
@@ -144,3 +260,4 @@ class GUI:
         self.canvas.tag_bind("cell", "<Button-1>", self.cellClick)
         self.canvas.tag_bind("cell", "<Enter>", self.cellHoverEnter)
         self.canvas.tag_bind("cell", "<Leave>", self.cellHoverLeave)
+        self.canvas.tag_bind("tuning", "<Button-1>", self.tuningLabelClick)

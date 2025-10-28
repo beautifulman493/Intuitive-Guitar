@@ -6,6 +6,21 @@ class GuitarTab:
         self.length = length
         self.data = np.zeros((strings, length)) - 1   #-1 means no tab
         self.curr = [0,0] # string, column 
+        # Standard tuning for 6 strings (low to high): E A D G B E
+        self.tuning = ['E', 'A', 'D', 'G', 'B', 'E']
+
+    def setTuning(self, tuning_list):
+        """Set the tuning for all strings"""
+        if len(tuning_list) == self.strings:
+            self.tuning = tuning_list
+        else:
+            raise ValueError(f"Tuning list must have {self.strings} strings")
+    
+    def getTuning(self, string_index):
+        """Get the tuning for a specific string"""
+        if string_index < len(self.tuning):
+            return self.tuning[string_index]
+        return ''
 
     def addNote(self, note): 
         """Adds note at current position"""
