@@ -1,4 +1,5 @@
 import tkinter as tk
+from tkinter import filedialog, messagebox
 from GuitarTab import GuitarTab
 class GUI:
     
@@ -44,6 +45,11 @@ class GUI:
         delete_button = tk.Button(root, text="Delete", command=self.deleteCell, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
         delete_button.pack(pady=10)
+        
+        # Add export button
+        export_button = tk.Button(root, text="Export", command=self.exportTab, 
+                                      bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
+        export_button.pack(pady=10)
         # save_button = self.canvas.create_rectangle(50, 50, 150, 100, fill="#3c8ed6", outline="", tags="button1")
         # self.canvas.create_text(100, 75, text="Save", fill="red", font=("Helvetica", 12, "bold"), tags="button1")
         # self.canvas.tag_bind("button1", "<Button-1>", lambda event: self.on_button_click(event, "Cancel"))
@@ -215,6 +221,25 @@ class GUI:
             self.tab.removeCurrNote()
             self.renderTab()
             print("Content deleted")
+    
+    def exportTab(self):
+        """Export the guitar tab to a text file"""
+        try:
+            # Open file dialog to choose save location
+            filename = filedialog.asksaveasfilename(
+                defaultextension=".txt",
+                filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
+                title="Export Guitar Tab"
+            )
+            
+            # If user didn't cancel the dialog
+            if filename:
+                self.tab.exportToASCII(filename)
+                messagebox.showinfo("Export Successful", f"Tab exported to:\n{filename}")
+                print(f"Tab exported to: {filename}")
+        except Exception as e:
+            messagebox.showerror("Export Failed", f"Failed to export tab:\n{str(e)}")
+            print(f"Export error: {e}")
 
     def renderTab(self):
         spacingY = 10

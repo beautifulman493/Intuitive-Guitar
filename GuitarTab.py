@@ -59,6 +59,81 @@ class GuitarTab:
                     print('-', end=" ")
                     #The 2 character numbers mess with the spacing currently, need to address that
             print('\n')
+    
+    def exportToASCII(self, filename, notes_per_line=60, min_positions=50):
+        """
+        Export the guitar tab to a text file in ASCII format.
+        
+        Args:
+            filename: Path to the output file
+            notes_per_line: Number of note positions per line (default 60)
+            min_positions: Minimum number of positions to show (default 50)
+        """
+        # Find the rightmost note position
+        max_pos = 0
+        for string in range(self.strings):
+            for pos in range(self.length):
+                if self.data[string, pos] >= 0:
+                    max_pos = max(max_pos, pos)
+        
+        # Add some buffer space after the last note
+        if max_pos > 0:
+            max_pos = max_pos + 5
+        
+        # Ensure we show at least min_positions, but expand if needed
+        max_pos = max(max_pos, min_positions)
+        max_pos = min(max_pos, self.length)  # Don't exceed actual length
+        
+        with open(filename, 'w') as f:
+            # Write header
+            f.write("=" * 70 + "\n")
+            f.write("Guitar Tab\n")
+            f.write("=" * 70 + "\n\n")
+            
+            # Split into chunks for readability
+            start_pos = 0
+            chunk_number = 1
+            
+            while start_pos < max_pos:
+                end_pos = min(start_pos + notes_per_line, max_pos)
+                
+                # Write chunk header if multiple chunks
+                if max_pos > notes_per_line:
+                    f.write(f"[Part {chunk_number}]\n")
+                
+                # Build each string line
+                for string in range(self.strings):
+                    # Get tuning for this string (strings are stored low to high)
+                    tuning = self.getTuning(string)
+                    # Pad tuning to 2 characters for alignment
+                    tuning_str = tuning.ljust(2)
+                    
+                    # Start with tuning label and pipe
+                    line = f"{tuning_str}|"
+                    
+                    # Add notes/dashes for this chunk
+                    for pos in range(start_pos, end_pos):
+                        note = int(self.data[string, pos])
+                        if note >= 0:
+                            # Format note with proper spacing
+                            if note < 10:
+                                line += f"-{note}"
+                            else:
+                                line += f"{note}"
+                        else:
+                            line += "--"
+                    
+                    # Close the line with a pipe
+                    line += "|\n"
+                    f.write(line)
+                
+                # Add blank line between chunks
+                f.write("\n")
+                start_pos = end_pos
+                chunk_number += 1
+            
+            # Write footer
+            f.write("=" * 70 + "\n")
 
 
 
