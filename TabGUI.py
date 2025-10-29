@@ -26,16 +26,28 @@ class GUI:
         tk.Label(tuning_frame, text="Tuning:", font=("Helvetica", 10)).pack(side=tk.LEFT, padx=5)
         self.tuning_var = tk.StringVar(value="Standard")
         self.tuning_presets = {
-            "Standard": ['E', 'A', 'D', 'G', 'B', 'E'],
-            "Drop D": ['D', 'A', 'D', 'G', 'B', 'E'],
-            "Drop C": ['C', 'G', 'C', 'F', 'A', 'D'],
-            "DADGAD": ['D', 'A', 'D', 'G', 'A', 'D'],
-            "Open G": ['D', 'G', 'D', 'G', 'B', 'D'],
-            "Custom": []
+            6: {
+                "Standard": ['E', 'A', 'D', 'G', 'B', 'E'],
+                "Drop D": ['D', 'A', 'D', 'G', 'B', 'E'],
+                "Drop C": ['C', 'G', 'C', 'F', 'A', 'D'],
+                "DADGAD": ['D', 'A', 'D', 'G', 'A', 'D'],
+                "Open G": ['D', 'G', 'D', 'G', 'B', 'D'],
+                "Custom": []
+            },
+            7: {
+                "Standard": ['B', 'E', 'A', 'D', 'G', 'B', 'E'],
+                "Drop A": ['A', 'E', 'A', 'D', 'G', 'B', 'E'],
+                "Custom": []
+            },
+            8: {
+                "Standard": ['F#', 'B', 'E', 'A', 'D', 'G', 'B', 'E'],
+                "Drop E": ['E', 'B', 'E', 'A', 'D', 'G', 'B', 'E'],
+                "Custom": []
+            }
         }
-        tuning_dropdown = tk.OptionMenu(tuning_frame, self.tuning_var, "Standard", "Drop D", "Drop C", "DADGAD", "Open G", "Custom", command=self.changeTuningPreset)
-        tuning_dropdown.config(font=("Helvetica", 10))
-        tuning_dropdown.pack(side=tk.LEFT)
+        self.tuning_dropdown = tk.OptionMenu(tuning_frame, self.tuning_var, *self.tuning_presets[6].keys(), command=self.changeTuningPreset)
+        self.tuning_dropdown.config(font=("Helvetica", 10))
+        self.tuning_dropdown.pack(side=tk.LEFT)
         
         # Add deselect button
         deselect_button = tk.Button(root, text="Deselect", command=self.deselectCell, 
@@ -70,11 +82,23 @@ class GUI:
 
     def changeTuningPreset(self, preset_name):
         """Change tuning based on preset selection"""
-        if preset_name != "Custom" and preset_name in self.tuning_presets:
-            tuning = self.tuning_presets[preset_name]
+        current_presets = self.tuning_presets[self.tab.strings]
+        if preset_name != "Custom" and preset_name in current_presets:
+            tuning = current_presets[preset_name]
             if len(tuning) == self.tab.strings:
                 self.tab.setTuning(tuning)
                 self.renderTab()
+    
+    def updateTuningDropdown(self):
+        """Update the tuning dropdown options based on current string count"""
+        # Get the menu from the OptionMenu
+        menu = self.tuning_dropdown["menu"]
+        menu.delete(0, "end")
+        
+        # Add new options based on current string count
+        current_presets = self.tuning_presets[self.tab.strings]
+        for preset in current_presets.keys():
+            menu.add_command(label=preset, command=lambda value=preset: self.tuning_var.set(value) or self.changeTuningPreset(value))
 
     def tuningLabelClick(self, event):
         """Handle click on tuning label to select it for editing"""
@@ -106,13 +130,16 @@ class GUI:
         # Copy over existing data up to the minimum of old and new string counts
         copy_strings = min(old_data.shape[0], new_string_count)
         self.tab.data[:copy_strings, :] = old_data[:copy_strings, :]
-        # Update tuning for new string count
-        if new_string_count == 7:
-            self.tab.tuning = ['B', 'E', 'A', 'D', 'G', 'B', 'E']  # 7-string standard
-        elif new_string_count == 8:
-            self.tab.tuning = ['F#', 'B', 'E', 'A', 'D', 'G', 'B', 'E']  # 8-string standard
-        else:
-            self.tab.tuning = ['E', 'A', 'D', 'G', 'B', 'E']  # 6-string standard
+        
+        # Set default tuning for the new string count
+        current_presets = self.tuning_presets[new_string_count]
+        first_preset = list(current_presets.keys())[0]  # Get first preset 
+        self.tab.tuning = current_presets[first_preset]
+        self.tuning_var.set(first_preset)
+        
+        # Update tuning dropdown options
+        self.updateTuningDropdown()
+        
         self.selected_cell = None
         self.renderTab()
 
@@ -242,6 +269,9 @@ class GUI:
             print(f"Export error: {e}")
 
     def renderTab(self):
+        # Clear the canvas before redrawing
+        self.canvas.delete("all")
+        
         spacingY = 10
         spacingX = 5
         noteSizeX = 30
