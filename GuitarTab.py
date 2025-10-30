@@ -1,4 +1,5 @@
 import numpy as np
+import csv
 
 class GuitarTab:
     def __init__(self, strings=6, length=500):
@@ -135,7 +136,13 @@ class GuitarTab:
             # Write footer
             f.write("=" * 70 + "\n")
 
+    def saveCSV(self, filename="SavedFile"):
+        with open(filename + ".csv", 'w', newline='') as csvfile:
+            csv_writer = csv.writer(csvfile, delimiter = ' ')
+            csv_writer.writerows(self.data)
 
+    def loadCSV(self, filename):
+       self.data = np.loadtxt(filename, delimiter=' ', dtype=float) #no validity checking/error catching
 
 
 # #Testing
