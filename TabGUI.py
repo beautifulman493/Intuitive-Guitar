@@ -9,8 +9,16 @@ class GUI:
         self.tab = GuitarTab()
         self.selected_cell = None  # Track the currently selected cell
         self.selected_tuning = None  # Track the currently selected tuning label
-        self.canvas = tk.Canvas(root, width=800, height=400, bg="white")
-        self.canvas.pack(pady=20, padx=20)
+        canvasFrame = tk.Frame(root)
+        canvasFrame.pack()
+        self.canvas = tk.Canvas(canvasFrame, width=800, height=400, bg="white")
+        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        #self.canvas.bind_all("<MouseWheel>", lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units"))
+        
+        scrollbar = tk.Scrollbar(canvasFrame)
+        scrollbar.config(command=self.canvas.yview)
+        self.canvas.config(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
         # Add dropdown for string count
         string_frame = tk.Frame(root)
@@ -305,24 +313,24 @@ class GUI:
                 else: 
                     cellsInCurrLine = cellsLeftInFullTab
                 for cell in range(cellsInCurrLine):
-                    
+                    actualCell = cell+tabSegment*cellsPerSegment
                     currX1 = tuningLabelWidth + (cell*noteSizeX)
                     currY1 = (string*noteSizeY + tabSegment * wrappingSpacing)
 
                     # separate tags are needed so you can change the color of only the background 
-                    cellTag = ("cell", "background", f"{string}-{cell}")
-                    textTag = ("cell", "text", f"{string}-{cell}")
+                    cellTag = ("cell", "background", f"{string}-{actualCell}")
+                    textTag = ("cell", "text", f"{string}-{actualCell}")
 
                     if (string, cell) == self.selected_cell: # if currently selected cell
                         self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#87CEEB", tags=cellTag)
                     else:
                         self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
-                    fretValue = self.tab.getNote(string,cell+tabSegment*cellsPerSegment)
+                    fretValue = self.tab.getNote(string,actualCell)
                     if fretValue == -1: # if fret is empty, then display as empty (not as -1)
                         fretValue = ""
                     self.canvas.create_text((currX1 + currX1+noteSizeX)/2, (currY1 + currY1+noteSizeY)/2, 
                                             text=fretValue, fill="white", font=("Helvetica", 8, "bold"), tags=textTag)
-                    
+        self.canvas.configure(scrollregion=self.canvas.bbox("all")) # resize scroll bar 
         self.canvas.tag_bind("cell", "<Button-1>", self.cellClick)
         self.canvas.tag_bind("cell", "<Enter>", self.cellHoverEnter)
         self.canvas.tag_bind("cell", "<Leave>", self.cellHoverLeave)
