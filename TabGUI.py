@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from GuitarTab import GuitarTab
+import math
 class GUI:
     
     def __init__(self):
@@ -29,6 +30,7 @@ class GUI:
             6: {
                 "Standard": ['E', 'A', 'D', 'G', 'B', 'E'],
                 "Drop D": ['D', 'A', 'D', 'G', 'B', 'E'],
+                "Drop C#": ['C#', 'G#', "C#", "F#", "A#", "D#"],
                 "Drop C": ['C', 'G', 'C', 'F', 'A', 'D'],
                 "DADGAD": ['D', 'A', 'D', 'G', 'A', 'D'],
                 "Open G": ['D', 'G', 'D', 'G', 'B', 'D'],
@@ -274,44 +276,53 @@ class GUI:
         
         spacingY = 10
         spacingX = 5
+        wrappingSpacing = 140
+        cellsPerSegment = 30 
         noteSizeX = 30
         noteSizeY = 20
         tuningLabelWidth = 25  # Width for tuning labels
-        
-        for string in range(self.tab.strings):
-            # Draw tuning label for each string (clickable)
-            tuning_note = self.tab.getTuning(string)
-            currY1 = (string*noteSizeY)
-            
-            # Choose color based on selection
-            if self.selected_tuning == string:
-                label_color = "red"
-            else:
-                label_color = "blue"
+        for tabSegment in range(math.ceil(self.tab.length / cellsPerSegment)):
+            for string in range(self.tab.strings):
+                # Draw tuning label for each string (clickable)
+                tuning_note = self.tab.getTuning(string)
+                currY1 = (string*noteSizeY + tabSegment * wrappingSpacing)
                 
-            tuning_label = self.canvas.create_text(tuningLabelWidth/2, currY1 + noteSizeY/2, 
-                                   text=tuning_note, fill=label_color, 
-                                   font=("Helvetica", 10, "bold"),
-                                   tags=("tuning", str(string)))
-            
-            for line in range(self.tab.length):
-                currX1 = tuningLabelWidth + (line*noteSizeX)
-                currY1 = (string*noteSizeY)
-
-                # separate tags are needed so you can change the color of only the background 
-                cellTag = ("cell", "background", f"{string}-{line}")
-                textTag = ("cell", "text", f"{string}-{line}")
-
-                if (string, line) == self.selected_cell: # if currently selected cell
-                    self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#87CEEB", tags=cellTag)
+                # Choose color based on selection
+                if self.selected_tuning == string:
+                    label_color = "red"
                 else:
-                    self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
-                fretValue = self.tab.getNote(string,line)
-                if fretValue == -1: # if fret is empty, then display as empty (not as -1)
-                    fretValue = ""
-                self.canvas.create_text((currX1 + currX1+noteSizeX)/2, (currY1 + currY1+noteSizeY)/2, 
-                                        text=fretValue, fill="white", font=("Helvetica", 8, "bold"), tags=textTag)
+                    label_color = "blue"
+                    
+                tuning_label = self.canvas.create_text(tuningLabelWidth/2, currY1 + noteSizeY/2, 
+                                    text=tuning_note, fill=label_color, 
+                                    font=("Helvetica", 10, "bold"),
+                                    tags=("tuning", str(string)))
                 
+                cellsInCurrLine = 0
+                cellsLeftInFullTab = self.tab.length - (tabSegment*cellsPerSegment)
+                if self.tab.length - (tabSegment * cellsPerSegment) >= 30:
+                    cellsInCurrLine = 30
+                else: 
+                    cellsInCurrLine = cellsLeftInFullTab
+                for cell in range(cellsInCurrLine):
+                    
+                    currX1 = tuningLabelWidth + (cell*noteSizeX)
+                    currY1 = (string*noteSizeY + tabSegment * wrappingSpacing)
+
+                    # separate tags are needed so you can change the color of only the background 
+                    cellTag = ("cell", "background", f"{string}-{cell}")
+                    textTag = ("cell", "text", f"{string}-{cell}")
+
+                    if (string, cell) == self.selected_cell: # if currently selected cell
+                        self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#87CEEB", tags=cellTag)
+                    else:
+                        self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
+                    fretValue = self.tab.getNote(string,cell+tabSegment*cellsPerSegment)
+                    if fretValue == -1: # if fret is empty, then display as empty (not as -1)
+                        fretValue = ""
+                    self.canvas.create_text((currX1 + currX1+noteSizeX)/2, (currY1 + currY1+noteSizeY)/2, 
+                                            text=fretValue, fill="white", font=("Helvetica", 8, "bold"), tags=textTag)
+                    
         self.canvas.tag_bind("cell", "<Button-1>", self.cellClick)
         self.canvas.tag_bind("cell", "<Enter>", self.cellHoverEnter)
         self.canvas.tag_bind("cell", "<Leave>", self.cellHoverLeave)
