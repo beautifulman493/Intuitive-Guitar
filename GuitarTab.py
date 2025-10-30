@@ -1,7 +1,7 @@
 import numpy as np
 
 class GuitarTab:
-    def __init__(self, strings=6, length=205):
+    def __init__(self, strings=6, length=500):
         self.strings = strings
         self.length = length
         self.data = np.zeros((strings, length)) - 1   #-1 means no tab
@@ -19,7 +19,7 @@ class GuitarTab:
     def getTuning(self, string_index):
         """Get the tuning for a specific string"""
         if string_index < len(self.tuning):
-            return self.tuning[string_index]
+            return self.tuning[-(string_index + 1)] # reverse order to match with typical tab notation 
         return ''
 
     def addNote(self, note): 

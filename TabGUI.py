@@ -11,13 +11,14 @@ class GUI:
         self.selected_tuning = None  # Track the currently selected tuning label
         canvasFrame = tk.Frame(root)
         canvasFrame.pack()
-        self.canvas = tk.Canvas(canvasFrame, width=800, height=400, bg="white")
+        self.canvas = tk.Canvas(canvasFrame, width=950, height=500, bg="white")
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        #self.canvas.bind_all("<MouseWheel>", lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units"))
+        self.canvas.bind_all("<MouseWheel>", lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units"))
         
         scrollbar = tk.Scrollbar(canvasFrame)
         scrollbar.config(command=self.canvas.yview)
         self.canvas.config(yscrollcommand=scrollbar.set)
+        root.unbind_class("Scrollbar", "<MouseWheel>")
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
         # Add dropdown for string count
@@ -284,12 +285,18 @@ class GUI:
         
         spacingY = 10
         spacingX = 5
-        wrappingSpacing = 140
         cellsPerSegment = 30 
         noteSizeX = 30
         noteSizeY = 20
+        wrappingSpacing = noteSizeY * self.tab.strings + 20
         tuningLabelWidth = 25  # Width for tuning labels
         for tabSegment in range(math.ceil(self.tab.length / cellsPerSegment)):
+            cellsInCurrLine = 0
+            cellsLeftInFullTab = self.tab.length - (tabSegment*cellsPerSegment)
+            if self.tab.length - (tabSegment * cellsPerSegment) >= 30:
+                cellsInCurrLine = 30
+            else: 
+                cellsInCurrLine = cellsLeftInFullTab
             for string in range(self.tab.strings):
                 # Draw tuning label for each string (clickable)
                 tuning_note = self.tab.getTuning(string)
@@ -306,12 +313,7 @@ class GUI:
                                     font=("Helvetica", 10, "bold"),
                                     tags=("tuning", str(string)))
                 
-                cellsInCurrLine = 0
-                cellsLeftInFullTab = self.tab.length - (tabSegment*cellsPerSegment)
-                if self.tab.length - (tabSegment * cellsPerSegment) >= 30:
-                    cellsInCurrLine = 30
-                else: 
-                    cellsInCurrLine = cellsLeftInFullTab
+                
                 for cell in range(cellsInCurrLine):
                     actualCell = cell+tabSegment*cellsPerSegment
                     currX1 = tuningLabelWidth + (cell*noteSizeX)
@@ -321,7 +323,7 @@ class GUI:
                     cellTag = ("cell", "background", f"{string}-{actualCell}")
                     textTag = ("cell", "text", f"{string}-{actualCell}")
 
-                    if (string, cell) == self.selected_cell: # if currently selected cell
+                    if (string, actualCell) == self.selected_cell: # if currently selected cell
                         self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#87CEEB", tags=cellTag)
                     else:
                         self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
