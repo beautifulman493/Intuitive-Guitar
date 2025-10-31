@@ -94,7 +94,7 @@ class GUI:
     def changeTuningPreset(self, preset_name):
         """Change tuning based on preset selection"""
         current_presets = self.tuning_presets[self.tab.strings]
-        if preset_name != "Custom" and preset_name in current_presets:
+        if preset_name in current_presets:
             tuning = current_presets[preset_name]
             if len(tuning) == self.tab.strings:
                 self.tab.setTuning(tuning)
@@ -194,17 +194,18 @@ class GUI:
                 # Allow building up tuning string (e.g., "C" then "#" for "C#")
                 if len(current_tuning) < 3:  # Limit to reasonable length
                     new_tuning = current_tuning + char.upper()
-                    self.tab.tuning[self.selected_tuning] = new_tuning
+                    self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
                     self.tuning_var.set("Custom")
+                    self.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning # save tuning under custom 
                     self.renderTab()
             elif event.keysym == "BackSpace":
                 current_tuning = self.tab.getTuning(self.selected_tuning)
                 if len(current_tuning) > 0:
                     new_tuning = current_tuning[:-1]
-                    self.tab.tuning[self.selected_tuning] = new_tuning
+                    self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
                     self.renderTab()
             elif event.keysym == "Delete":
-                self.tab.tuning[self.selected_tuning] = ""
+                self.tab.tuning[-(self.selected_tuning + 1)] = ""
                 self.renderTab()
         elif self.selected_cell is not None:
             # Handle typing for cells
