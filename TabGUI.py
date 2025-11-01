@@ -1,6 +1,7 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from GuitarTab import GuitarTab
+from tkinter import messagebox
 import math
 class GUI:
     
@@ -14,6 +15,8 @@ class GUI:
         self.canvas = tk.Canvas(canvasFrame, width=950, height=500, bg="white")
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.canvas.bind_all("<MouseWheel>", lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units"))
+
+        
         
         scrollbar = tk.Scrollbar(canvasFrame)
         scrollbar.config(command=self.canvas.yview)
@@ -38,28 +41,62 @@ class GUI:
         self.tuning_presets = {
             6: {
                 "Standard": ['E', 'A', 'D', 'G', 'B', 'E'],
+                "Eb Standard": ['D#', 'G#', 'C#', 'F#', 'A#', 'D#'],
+                "D Standard": ['D', 'G', 'C', 'F', 'A', 'D'],
+                "C Standard": ['C', 'F', 'A#', 'D#', 'G', 'C'],
+                "B Standard": ['B', 'E', 'A', 'D', 'F#', 'B'],
                 "Drop D": ['D', 'A', 'D', 'G', 'B', 'E'],
-                "Drop C#": ['C#', 'G#', "C#", "F#", "A#", "D#"],
+                "Drop C#": ['C#', 'G#', 'C#', 'F#', 'A#', 'D#'],
                 "Drop C": ['C', 'G', 'C', 'F', 'A', 'D'],
-                "DADGAD": ['D', 'A', 'D', 'G', 'A', 'D'],
+                "Drop B": ['B', 'F#', 'B', 'E', 'G#', 'C#'],
+                "Open D": ['D', 'A', 'D', 'F#', 'A', 'D'],
                 "Open G": ['D', 'G', 'D', 'G', 'B', 'D'],
+                "Open E": ['E', 'B', 'E', 'G#', 'B', 'E'],
+                "Open A": ['E', 'A', 'E', 'A', 'C#', 'E'],
+                "Open C": ['C', 'G', 'C', 'G', 'C', 'E'],
+                "DADGAD": ['D', 'A', 'D', 'G', 'A', 'D'],
+                "Double Drop D": ['D', 'A', 'D', 'G', 'B', 'D'],
                 "Custom": []
             },
+
             7: {
                 "Standard": ['B', 'E', 'A', 'D', 'G', 'B', 'E'],
                 "Drop A": ['A', 'E', 'A', 'D', 'G', 'B', 'E'],
+                "Drop G#": ['G#', 'E', 'A', 'D', 'G', 'B', 'E'],
+                "Drop G": ['G', 'D', 'G', 'C', 'F', 'A', 'D'],
+                "A Standard": ['A', 'D', 'G', 'C', 'F', 'A', 'D'],
+                "G Standard": ['G', 'C', 'F', 'A#', 'D', 'G', 'C'],
+                "Open A": ['A', 'E', 'A', 'E', 'A', 'C#', 'E'],
+                "Open G": ['G', 'D', 'G', 'D', 'G', 'B', 'D'],
                 "Custom": []
             },
+
             8: {
                 "Standard": ['F#', 'B', 'E', 'A', 'D', 'G', 'B', 'E'],
                 "Drop E": ['E', 'B', 'E', 'A', 'D', 'G', 'B', 'E'],
+                "Drop F": ['F', 'C', 'F', 'A#', 'D#', 'G', 'C', 'F'],
+                "Drop D#": ['D#', 'A#', 'D#', 'G#', 'C#', 'F#', 'A#', 'D#'],
+                "E Standard": ['E', 'A', 'D', 'G', 'C', 'F', 'A', 'D'],
+                "F Standard": ['F', 'A#', 'D#', 'G#', 'C#', 'F#', 'A#', 'D#'],
+                "Open F": ['F', 'C', 'F', 'C', 'F', 'A', 'C', 'F'],
                 "Custom": []
             }
         }
+
         self.tuning_dropdown = tk.OptionMenu(tuning_frame, self.tuning_var, *self.tuning_presets[6].keys(), command=self.changeTuningPreset)
         self.tuning_dropdown.config(font=("Helvetica", 10))
         self.tuning_dropdown.pack(side=tk.LEFT)
         
+        self.notesReference = ("A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#")
+
+        transposeFrame = tk.Frame(root, borderwidth=2, relief="sunken", padx=5,pady=5)
+        transposeFrame.pack()
+        self.transpose_var = tk.StringVar(value="Standard")
+        self.transposeChoice = tk.OptionMenu(transposeFrame, self.transpose_var, *self.tuning_presets[6].keys())
+        self.transposeChoice.pack() 
+        self.transposeButton = tk.Button(transposeFrame, text="transpose", command=self.transposeTab)
+        self.transposeButton.pack()
+
         # Add deselect button
         deselect_button = tk.Button(root, text="Deselect", command=self.deselectCell, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
@@ -94,8 +131,10 @@ class GUI:
     def changeTuningPreset(self, preset_name):
         """Change tuning based on preset selection"""
         current_presets = self.tuning_presets[self.tab.strings]
+        self.selected_tuning = None
         if preset_name in current_presets:
-            tuning = current_presets[preset_name]
+            # .copy() so that we are not using a reference. using a reference would mean that when we edit it, it will edit the presets 
+            tuning = current_presets[preset_name].copy() 
             if len(tuning) == self.tab.strings:
                 self.tab.setTuning(tuning)
                 self.renderTab()
@@ -103,13 +142,16 @@ class GUI:
     def updateTuningDropdown(self):
         """Update the tuning dropdown options based on current string count"""
         # Get the menu from the OptionMenu
-        menu = self.tuning_dropdown["menu"]
-        menu.delete(0, "end")
+        tuningMenu = self.tuning_dropdown["menu"]
+        tuningMenu.delete(0, "end")
+        transposeMenu = self.transposeChoice["menu"]
+        transposeMenu.delete(0, "end")
         
         # Add new options based on current string count
         current_presets = self.tuning_presets[self.tab.strings]
         for preset in current_presets.keys():
-            menu.add_command(label=preset, command=lambda value=preset: self.tuning_var.set(value) or self.changeTuningPreset(value))
+            tuningMenu.add_command(label=preset, command=lambda value=preset: self.tuning_var.set(value) or self.changeTuningPreset(value))
+            transposeMenu.add_command(label=preset, command=lambda value=preset: self.transpose_var.set(value))
 
     def tuningLabelClick(self, event):
         """Handle click on tuning label to select it for editing"""
@@ -147,10 +189,11 @@ class GUI:
         first_preset = list(current_presets.keys())[0]  # Get first preset 
         self.tab.tuning = current_presets[first_preset]
         self.tuning_var.set(first_preset)
+        self.transpose_var.set(first_preset)
         
         # Update tuning dropdown options
         self.updateTuningDropdown()
-        
+        self.selected_tuning = None
         self.selected_cell = None
         self.renderTab()
 
@@ -186,7 +229,7 @@ class GUI:
         if self.selected_cell != (stringIndex, lineIndex):
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text
     def keyPressed(self, event): 
-        if self.selected_tuning is not None:
+        if self.selected_tuning is not None: # if tuning label is selected 
             # Handle typing for tuning labels
             char = event.char
             if char.isalpha() or char == '#':
@@ -196,17 +239,22 @@ class GUI:
                     new_tuning = current_tuning + char.upper()
                     self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
                     self.tuning_var.set("Custom")
-                    self.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning # save tuning under custom 
+                    self.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                     self.renderTab()
             elif event.keysym == "BackSpace":
                 current_tuning = self.tab.getTuning(self.selected_tuning)
                 if len(current_tuning) > 0:
                     new_tuning = current_tuning[:-1]
                     self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
+                    self.tuning_var.set("Custom")
+                    self.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                     self.renderTab()
             elif event.keysym == "Delete":
                 self.tab.tuning[-(self.selected_tuning + 1)] = ""
+                self.tuning_var.set("Custom")
+                self.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                 self.renderTab()
+            
         elif self.selected_cell is not None:
             # Handle typing for cells
             numPressed = event.char
@@ -279,6 +327,25 @@ class GUI:
         except Exception as e:
             messagebox.showerror("Export Failed", f"Failed to export tab:\n{str(e)}")
             print(f"Export error: {e}")
+
+    def findTransposeDistance(self, srcNote, targetNote):
+        srcIndex = self.notesReference.index(srcNote)
+        targetIndex = self.notesReference.index(targetNote)
+        distance = (targetIndex - srcIndex) % 12 
+        if distance > 6: # would be transposing wrong way 
+            distance -= 12 
+        return distance
+    
+    def transposeTab(self):
+        for i in range(self.tab.strings):
+            srcTuning = self.tab.tuning 
+            targetTuning = self.tuning_presets[self.tab.strings][self.transpose_var.get()] 
+            currSrcNote = srcTuning[-(i + 1)]
+            currTargetNote = targetTuning[-(i + 1)]
+            transposeDistance = self.findTransposeDistance(currSrcNote, currTargetNote)
+            self.tab.transposeString(i, transposeDistance)
+        self.tuning_var.set(self.transpose_var.get())
+        self.changeTuningPreset(self.transpose_var.get()) # this will also re-render 
 
     def renderTab(self):
         # Clear the canvas before redrawing

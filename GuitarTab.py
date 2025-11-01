@@ -144,6 +144,13 @@ class GuitarTab:
     def loadCSV(self, filename):
        self.data = np.loadtxt(filename, delimiter=' ', dtype=float) #no validity checking/error catching
 
+    def transposeString(self, string, distance):
+        for i in range(self.length):
+            if (self.data[string, i] != -1):
+                self.data[string, i] += distance 
+            if (self.data[string, i] < -1): # fix any notes that were transposed under -1 
+                self.data[string, i] = -1
+
 
 # #Testing
 # tab = GuitarTab(strings=6, length=4)
