@@ -9,6 +9,7 @@ class GuitarTab:
         self.curr = [0,0] # string, column 
         # Standard tuning for 6 strings (low to high): E A D G B E
         self.tuning = ['E', 'A', 'D', 'G', 'B', 'E']
+        self.capo = 0  # Capo position (0 = no capo)
 
     def setTuning(self, tuning_list):
         """Set the tuning for all strings"""
@@ -89,7 +90,13 @@ class GuitarTab:
             # Write header
             f.write("=" * 70 + "\n")
             f.write("Guitar Tab\n")
-            f.write("=" * 70 + "\n\n")
+            f.write("=" * 70 + "\n")
+            
+            # Write capo information if capo is used
+            if self.capo > 0:
+                f.write(f"Capo: {self.capo}\n")
+            
+            f.write("\n")
             
             # Split into chunks for readability
             start_pos = 0
@@ -116,13 +123,13 @@ class GuitarTab:
                     for pos in range(start_pos, end_pos):
                         note = int(self.data[string, pos])
                         if note >= 0:
-                            # Format note with proper spacing
+                            # Format note with proper spacing (3 chars per position)
                             if note < 10:
-                                line += f"-{note}"
+                                line += f"-{note}-"
                             else:
-                                line += f"{note}"
+                                line += f"{note}-"
                         else:
-                            line += "--"
+                            line += "---"
                     
                     # Close the line with a pipe
                     line += "|\n"

@@ -110,6 +110,21 @@ class GUI:
         export_button = tk.Button(root, text="Export", command=self.exportTab, 
                                       bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
         export_button.pack(pady=10)
+        
+        # Add Capo panel - positioned on the right
+        capo_frame = tk.Frame(root, borderwidth=2, relief="sunken", padx=10, pady=5)
+        capo_frame.place(relx=0.93, rely=0.65, anchor="ne")  # Position on right side, near strings/tuning
+        tk.Label(capo_frame, text="Capo", font=("Helvetica", 12, "bold")).pack()
+        
+        capo_selector_frame = tk.Frame(capo_frame)
+        capo_selector_frame.pack()
+        tk.Label(capo_selector_frame, text="Capo Fret:", font=("Helvetica", 10)).pack(side=tk.LEFT, padx=5)
+        
+        self.capo_var = tk.StringVar(value="0")
+        capo_options = ["0"] + [str(i) for i in range(1, 13)]  # 0-12 frets
+        capo_dropdown = tk.OptionMenu(capo_selector_frame, self.capo_var, *capo_options, command=self.changeCapo)
+        capo_dropdown.config(font=("Helvetica", 10))
+        capo_dropdown.pack(side=tk.LEFT)
         # save_button = self.canvas.create_rectangle(50, 50, 150, 100, fill="#3c8ed6", outline="", tags="button1")
         # self.canvas.create_text(100, 75, text="Save", fill="red", font=("Helvetica", 12, "bold"), tags="button1")
         # self.canvas.tag_bind("button1", "<Button-1>", lambda event: self.on_button_click(event, "Cancel"))
@@ -127,6 +142,12 @@ class GUI:
         root.bind("<Key>", self.keyPressed)
         self.renderTab()
         root.mainloop()
+
+    def changeCapo(self, value):
+        """Change the capo position"""
+        self.tab.capo = int(value)
+        self.renderTab()
+        print(f"Capo set to fret {value}")
 
     def changeTuningPreset(self, preset_name):
         """Change tuning based on preset selection"""
@@ -356,9 +377,25 @@ class GUI:
         cellsPerSegment = 30 
         noteSizeX = 30
         noteSizeY = 20
-        wrappingSpacing = noteSizeY * self.tab.strings + 20
+        wrappingSpacing = noteSizeY * self.tab.strings + 40  # Extra space for capo label
         tuningLabelWidth = 25  # Width for tuning labels
+        
+        # Display capo information if capo is set
+        capo_offset = 0
+        if self.tab.capo > 0:
+            capo_offset = 20
+            
         for tabSegment in range(math.ceil(self.tab.length / cellsPerSegment)):
+            # Draw capo indicator if capo is set
+            if self.tab.capo > 0:
+                capo_y = tabSegment * wrappingSpacing
+                self.canvas.create_text(tuningLabelWidth + 100, capo_y + 10, 
+                                      text=f"Capo {self.tab.capo}", 
+                                      fill="red", 
+                                      font=("Helvetica", 11, "bold"),
+                                      tags=("capo"))
+            
+            
             cellsInCurrLine = 0
             cellsLeftInFullTab = self.tab.length - (tabSegment*cellsPerSegment)
             if self.tab.length - (tabSegment * cellsPerSegment) >= 30:
@@ -368,7 +405,7 @@ class GUI:
             for string in range(self.tab.strings):
                 # Draw tuning label for each string (clickable)
                 tuning_note = self.tab.getTuning(string)
-                currY1 = (string*noteSizeY + tabSegment * wrappingSpacing)
+                currY1 = (string*noteSizeY + tabSegment * wrappingSpacing) + capo_offset
                 
                 # Choose color based on selection
                 if self.selected_tuning == string:
@@ -385,7 +422,7 @@ class GUI:
                 for cell in range(cellsInCurrLine):
                     actualCell = cell+tabSegment*cellsPerSegment
                     currX1 = tuningLabelWidth + (cell*noteSizeX)
-                    currY1 = (string*noteSizeY + tabSegment * wrappingSpacing)
+                    currY1 = (string*noteSizeY + tabSegment * wrappingSpacing) + capo_offset
 
                     # separate tags are needed so you can change the color of only the background 
                     cellTag = ("cell", "background", f"{string}-{actualCell}")
