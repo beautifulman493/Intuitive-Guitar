@@ -24,6 +24,10 @@ class GUI:
         root.unbind_class("Scrollbar", "<MouseWheel>")
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
+        #Add undo/redo stacks
+        self.stackUndo = []
+        self.stackRedo = []
+        
         # Add dropdown for string count
         string_frame = tk.Frame(root)
         string_frame.pack(pady=5)
@@ -106,6 +110,14 @@ class GUI:
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
         delete_button.pack(pady=10)
         
+        # Add Undo and Redo buttons
+        undo_button = tk.Button(root, text="Undo", command=self.undo, 
+                                      bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
+        undo_button.pack(pady = 10)
+        redo_button = tk.Button(root, text="Redo", command=self.redo, 
+                                      bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
+        redo_button.pack(pady=10)
+
         # Add export button
         export_button = tk.Button(root, text="Export", command=self.exportTab, 
                                       bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
@@ -164,6 +176,7 @@ class GUI:
 
     def changeCapo(self, value):
         """Change the capo position"""
+        self.updateStack()
         self.tab.capo = int(value)
         self.renderTab()
         print(f"Capo set to fret {value}")
@@ -176,6 +189,7 @@ class GUI:
             # .copy() so that we are not using a reference. using a reference would mean that when we edit it, it will edit the presets 
             tuning = current_presets[preset_name].copy() 
             if len(tuning) == self.tab.strings:
+                self.updateStack()
                 self.tab.setTuning(tuning)
                 self.renderTab()
     
@@ -215,6 +229,7 @@ class GUI:
 
     def changeStringCount(self, value):
         """Change the number of strings in the tab"""
+        self.updateStack()
         new_string_count = int(value)
         self.tab.strings = new_string_count
         import numpy as np
@@ -277,6 +292,7 @@ class GUI:
                 current_tuning = self.tab.getTuning(self.selected_tuning)
                 # Allow building up tuning string (e.g., "C" then "#" for "C#")
                 if len(current_tuning) < 3:  # Limit to reasonable length
+                    self.updateStack()
                     new_tuning = current_tuning + char.upper()
                     self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
                     self.tuning_var.set("Custom")
@@ -285,12 +301,14 @@ class GUI:
             elif event.keysym == "BackSpace":
                 current_tuning = self.tab.getTuning(self.selected_tuning)
                 if len(current_tuning) > 0:
+                    self.updateStack()
                     new_tuning = current_tuning[:-1]
                     self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
                     self.tuning_var.set("Custom")
                     self.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                     self.renderTab()
             elif event.keysym == "Delete":
+                self.updateStack()
                 self.tab.tuning[-(self.selected_tuning + 1)] = ""
                 self.tuning_var.set("Custom")
                 self.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
@@ -334,6 +352,7 @@ class GUI:
         if self.selected_cell is None:
             return
         
+        self.updateStack()
         string, line = self.selected_cell
         self.tab.addNote(symbol_code)
         self.renderTab()
@@ -360,6 +379,7 @@ class GUI:
         if newNum > 99:
             return
         
+        self.updateStack()
         #Add new number to the data structure and re-render the tab.
         # self.tab.curr = [string, line]
         self.tab.addNote(newNum)
@@ -368,10 +388,32 @@ class GUI:
     def deleteCell(self):
         """Deletes content of current cell"""
         if self.selected_cell is not None:
+            self.updateStack()
             self.tab.removeCurrNote()
             self.renderTab()
             print("Content deleted")
     
+    def undo(self):
+        """Undoes previous input"""
+        if (bool(self.stackUndo)):
+            self.tab = self.stackUndo.pop()
+            self.stackRedo.append(self.tab.createCopy())
+            self.renderTab()
+            print("undo")
+    
+    def redo(self):
+        """Redoes last undo"""
+        if (bool(self.stackRedo)):
+            self.tab = self.stackRedo.pop()
+            self.stackUndo.append(self.tab.createCopy())
+            self.renderTab()
+            print("redo")
+    
+    def updateStack(self):
+        """Resets redo stack and adds to undo stack"""
+        self.stackRedo = []
+        self.stackUndo.append(self.tab.createCopy())
+
     def exportTab(self):
         """Export the guitar tab to a text file"""
         try:

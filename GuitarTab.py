@@ -158,6 +158,18 @@ class GuitarTab:
             if (self.data[string, i] < -1): # fix any notes that were transposed under -1 
                 self.data[string, i] = -1
 
+    def createCopy(self):
+        tabClone = GuitarTab(self.strings, self.length)
+        for string in range(self.strings):
+            for idx in range(self.length):
+                if (self.data[string, idx] != -1):
+                    tabClone.curr = [string, idx]
+                    tabClone.addNote(self.data[string, idx])
+        tabClone.tuning = self.tuning
+        tabClone.curr = self.curr
+        tabClone.capo = self.capo
+        return tabClone
+        
 
 # #Testing
 # tab = GuitarTab(strings=6, length=4)
