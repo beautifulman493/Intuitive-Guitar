@@ -111,6 +111,25 @@ class GUI:
                                       bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
         export_button.pack(pady=10)
         
+        # Add symbol buttons
+        symbol_frame = tk.Frame(root)
+        symbol_frame.pack(pady=10)
+        tk.Label(symbol_frame, text="Symbols:", font=("Helvetica", 10, "bold")).pack(side=tk.LEFT, padx=5)
+        
+        symbols = [
+            ("Bend (b)", "b", 100),
+            ("Hammer (h)", "h", 101),
+            ("Pull-off (p)", "p", 102),
+            ("Slide Up (/)", "/", 103),
+            ("Slide Down (\\)", "\\", 104),
+            ("Vibrato (~)", "~", 105)
+        ]
+        
+        for label, symbol, code in symbols:
+            btn = tk.Button(symbol_frame, text=label, command=lambda c=code: self.insertSymbol(c),
+                          bg="#4CAF50", fg="white", font=("Helvetica", 9))
+            btn.pack(side=tk.LEFT, padx=2)
+        
         # Add Capo panel - positioned on the right
         capo_frame = tk.Frame(root, borderwidth=2, relief="sunken", padx=10, pady=5)
         capo_frame.place(relx=0.93, rely=0.65, anchor="ne")  # Position on right side, near strings/tuning
@@ -249,6 +268,7 @@ class GUI:
         # Only change color back if this cell is not selected
         if self.selected_cell != (stringIndex, lineIndex):
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text
+    
     def keyPressed(self, event): 
         if self.selected_tuning is not None: # if tuning label is selected 
             # Handle typing for tuning labels
@@ -279,7 +299,20 @@ class GUI:
         elif self.selected_cell is not None:
             # Handle typing for cells
             numPressed = event.char
-            if numPressed.isdigit():
+            
+            # Check for symbol shortcuts
+            symbol_map = {
+                'b': 100,  # bend
+                'h': 101,  # hammer-on
+                'p': 102,  # pull-off
+                '/': 103,  # slide up
+                '\\': 104, # slide down
+                '~': 105   # vibrato
+            }
+            
+            if numPressed in symbol_map:
+                self.insertSymbol(symbol_map[numPressed])
+            elif numPressed.isdigit():
                 self.insertNumber(numPressed)
             elif event.keysym == "Delete":
                 self.deleteCell()
@@ -295,6 +328,15 @@ class GUI:
             self.canvas.itemconfig(f"tuning&&{self.selected_tuning}", fill="blue")
             self.selected_tuning = None
             print("Tuning label deselected") 
+    
+    def insertSymbol(self, symbol_code):
+        """Insert a symbol into the currently selected cell"""
+        if self.selected_cell is None:
+            return
+        
+        string, line = self.selected_cell
+        self.tab.addNote(symbol_code)
+        self.renderTab()
     
     def insertNumber(self, keyPressed):
         #If no cell is selected, return.
@@ -435,6 +477,17 @@ class GUI:
                     fretValue = self.tab.getNote(string,actualCell)
                     if fretValue == -1: # if fret is empty, then display as empty (not as -1)
                         fretValue = ""
+                    elif fretValue >= 100:  # Symbol codes
+                        symbol_display = {
+                            100: "b",
+                            101: "h", 
+                            102: "p",
+                            103: "/",
+                            104: "\\",
+                            105: "~"
+                        }
+                        fretValue = symbol_display.get(fretValue, "")
+                        
                     self.canvas.create_text((currX1 + currX1+noteSizeX)/2, (currY1 + currY1+noteSizeY)/2, 
                                             text=fretValue, fill="white", font=("Helvetica", 8, "bold"), tags=textTag)
         self.canvas.configure(scrollregion=self.canvas.bbox("all")) # resize scroll bar 
