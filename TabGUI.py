@@ -398,6 +398,7 @@ class GUI:
         if (bool(self.stackUndo)):
             self.tab = self.stackUndo.pop()
             self.stackRedo.append(self.tab.createCopy())
+            self.selected_cell = None
             self.renderTab()
             print("undo")
     
@@ -406,6 +407,7 @@ class GUI:
         if (bool(self.stackRedo)):
             self.tab = self.stackRedo.pop()
             self.stackUndo.append(self.tab.createCopy())
+            self.selected_cell = None
             self.renderTab()
             print("redo")
     
