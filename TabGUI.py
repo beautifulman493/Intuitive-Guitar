@@ -396,8 +396,8 @@ class GUI:
     def undo(self):
         """Undoes previous input"""
         if (bool(self.stackUndo)):
-            self.tab = self.stackUndo.pop()
             self.stackRedo.append(self.tab.createCopy())
+            self.tab = self.stackUndo.pop()
             self.selected_cell = None
             self.renderTab()
             print("undo")
@@ -405,8 +405,8 @@ class GUI:
     def redo(self):
         """Redoes last undo"""
         if (bool(self.stackRedo)):
-            self.tab = self.stackRedo.pop()
             self.stackUndo.append(self.tab.createCopy())
+            self.tab = self.stackRedo.pop()
             self.selected_cell = None
             self.renderTab()
             print("redo")
