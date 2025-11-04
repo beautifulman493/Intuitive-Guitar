@@ -141,7 +141,7 @@ class GUI:
         # Add export button
         export_button = tk.Button(controlsPane, text="Export", command=self.exportTab, 
                                       bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
-        export_button.grid(row=0, column=0)
+        export_button.grid(row=0, column=6)
         
         # Add symbol buttons
         symbol_frame = tk.Frame(controlsPane)
