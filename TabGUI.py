@@ -476,7 +476,7 @@ class GUI:
                 print(f"Tab saved to: {filename}")
         except Exception as e:
             messagebox.showerror("Save Failed", f"Failed to save tab:\n{str(e)}")
-            print(f"Export error: {e}")
+            print(f"Save error: {e}")
 
     def loadTab(self):
         """load the guitar tab from a csv file"""
@@ -496,7 +496,7 @@ class GUI:
                 print(f"Tab loaded from: {filename}")
         except Exception as e:
             messagebox.showerror("Load Failed", f"Failed to load tab:\n{str(e)}")
-            print(f"Export error: {e}")        
+            print(f"Load error: {e}")        
 
     def exportTab(self):
         """Export the guitar tab to a text file"""
