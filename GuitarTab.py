@@ -169,6 +169,24 @@ class GuitarTab:
         tabClone.curr = self.curr
         tabClone.capo = self.capo
         return tabClone
+    
+    def insertChord(self, chord): # will work with any number of strings 
+        print(chord)
+        for i in range(len(chord)):
+            self.data[i, self.curr[1]] = chord[i]
+    def giveCurrentChord(self):
+        """Returns the current 'chord' as a list"""
+        chord = []
+        hasNotes = False
+        for i in range(self.strings):
+            note = self.getNote(i, self.curr[1])
+            chord.append(note)
+            if note != -1:
+                hasNotes = True
+        if hasNotes:
+            return chord 
+        else:
+            return False
         
 
 # #Testing

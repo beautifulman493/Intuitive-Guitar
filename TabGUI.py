@@ -3,6 +3,8 @@ from tkinter import filedialog, messagebox
 from GuitarTab import GuitarTab
 from tkinter import messagebox
 import math
+from tkinter import ttk
+
 class GUI:
     
     def __init__(self):
@@ -14,14 +16,17 @@ class GUI:
         canvasFrame.pack()
         self.canvas = tk.Canvas(canvasFrame, width=950, height=500, bg="white")
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        self.canvas.bind_all("<MouseWheel>", lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units"))
 
-        
+        controlsPane = tk.Frame(root) 
+        controlsPane.pack() 
         
         scrollbar = tk.Scrollbar(canvasFrame)
         scrollbar.config(command=self.canvas.yview)
         self.canvas.config(yscrollcommand=scrollbar.set)
         root.unbind_class("Scrollbar", "<MouseWheel>")
+        for widget in (self.canvas, scrollbar):
+            widget.bind("<Enter>", lambda e: root.bind("<MouseWheel>", lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units")))
+            widget.bind("<Leave>", lambda e: root.unbind("<MouseWheel>") )
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
         #Add undo/redo stacks
@@ -29,8 +34,8 @@ class GUI:
         self.stackRedo = []
         
         # Add dropdown for string count
-        string_frame = tk.Frame(root)
-        string_frame.pack(pady=5)
+        string_frame = tk.Frame(controlsPane)
+        string_frame.grid(row=0, column=0)
         tk.Label(string_frame, text="Strings:", font=("Helvetica", 10)).pack(side=tk.LEFT, padx=5)
         self.string_var = tk.StringVar(value="6")
         string_dropdown = tk.OptionMenu(string_frame, self.string_var, "6", "7", "8", command=self.changeStringCount)
@@ -38,8 +43,8 @@ class GUI:
         string_dropdown.pack(side=tk.LEFT)
         
         # Add tuning presets dropdown
-        tuning_frame = tk.Frame(root)
-        tuning_frame.pack(pady=5)
+        tuning_frame = tk.Frame(controlsPane, borderwidth=2, relief="sunken", )
+        tuning_frame.grid(row=0, column=1)
         tk.Label(tuning_frame, text="Tuning:", font=("Helvetica", 10)).pack(side=tk.LEFT, padx=5)
         self.tuning_var = tk.StringVar(value="Standard")
         self.tuning_presets = {
@@ -86,6 +91,8 @@ class GUI:
                 "Custom": []
             }
         }
+        self.user_chords = {} # user defines these chords, so it will start blank 
+        
 
         self.tuning_dropdown = tk.OptionMenu(tuning_frame, self.tuning_var, *self.tuning_presets[6].keys(), command=self.changeTuningPreset)
         self.tuning_dropdown.config(font=("Helvetica", 10))
@@ -93,39 +100,52 @@ class GUI:
         
         self.notesReference = ("A", "A#", "B", "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#")
 
-        transposeFrame = tk.Frame(root, borderwidth=2, relief="sunken", padx=5,pady=5)
-        transposeFrame.pack()
+        transposeFrame = tk.Frame(controlsPane, borderwidth=2, relief="sunken", padx=5,pady=5)
+        transposeFrame.grid(row=0, column=2)
         self.transpose_var = tk.StringVar(value="Standard")
         self.transposeChoice = tk.OptionMenu(transposeFrame, self.transpose_var, *self.tuning_presets[6].keys())
         self.transposeChoice.pack() 
         self.transposeButton = tk.Button(transposeFrame, text="transpose", command=self.transposeTab)
         self.transposeButton.pack()
 
+        chordFrame = tk.Frame(controlsPane, borderwidth=2, relief="sunken", padx=5,pady=5)
+        chordFrame.grid(row=0, column=3)
+        self.chordChoice = ttk.Combobox(chordFrame, values=list(self.user_chords.keys()), state="readonly")
+        self.chordChoice.pack(padx=20, pady=20)
+        self.chordName = tk.Entry(chordFrame)
+        self.chordName.pack() 
+        saveChord = tk.Button(chordFrame, text="Save Current Chrord", command=self.saveChord)
+        saveChord.pack()
+        insertChord = tk.Button(chordFrame, text="Insert Chord", command=self.insertChord)
+        insertChord.pack() 
+
         # Add deselect button
-        deselect_button = tk.Button(root, text="Deselect", command=self.deselectCell, 
+        deselect_button = tk.Button(controlsPane, text="Deselect", command=self.deselectCell, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
-        deselect_button.pack(pady=10)
+        deselect_button.grid(row=0, column=0)
         # Add delete button
-        delete_button = tk.Button(root, text="Delete", command=self.deleteCell, 
+        delete_button = tk.Button(controlsPane, text="Delete", command=self.deleteCell, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
-        delete_button.pack(pady=10)
+        delete_button.grid(row=0, column=0)
         
         # Add Undo and Redo buttons
-        undo_button = tk.Button(root, text="Undo", command=self.undo, 
+        undoRedoFrame = tk.Frame(controlsPane)
+        undoRedoFrame.grid(row=0, column=5)
+        undo_button = tk.Button(undoRedoFrame, text="Undo", command=self.undo, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
-        undo_button.pack(pady = 10)
-        redo_button = tk.Button(root, text="Redo", command=self.redo, 
+        undo_button.pack()
+        redo_button = tk.Button(undoRedoFrame, text="Redo", command=self.redo, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
-        redo_button.pack(pady=10)
+        redo_button.pack()
 
         # Add export button
-        export_button = tk.Button(root, text="Export", command=self.exportTab, 
+        export_button = tk.Button(controlsPane, text="Export", command=self.exportTab, 
                                       bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
-        export_button.pack(pady=10)
+        export_button.grid(row=0, column=0)
         
         # Add symbol buttons
-        symbol_frame = tk.Frame(root)
-        symbol_frame.pack(pady=10)
+        symbol_frame = tk.Frame(controlsPane)
+        symbol_frame.grid(row=1, column=0, columnspan=4)
         tk.Label(symbol_frame, text="Symbols:", font=("Helvetica", 10, "bold")).pack(side=tk.LEFT, padx=5)
         
         symbols = [
@@ -143,8 +163,8 @@ class GUI:
             btn.pack(side=tk.LEFT, padx=2)
         
         # Add Capo panel - positioned on the right
-        capo_frame = tk.Frame(root, borderwidth=2, relief="sunken", padx=10, pady=5)
-        capo_frame.place(relx=0.93, rely=0.65, anchor="ne")  # Position on right side, near strings/tuning
+        capo_frame = tk.Frame(controlsPane, borderwidth=2, relief="sunken", padx=10, pady=5)
+        capo_frame.grid(row=0, column=0) 
         tk.Label(capo_frame, text="Capo", font=("Helvetica", 12, "bold")).pack()
         
         capo_selector_frame = tk.Frame(capo_frame)
@@ -171,6 +191,7 @@ class GUI:
         self.tab.curr = [3,3]
         self.tab.addNote(5)
         root.bind("<Key>", self.keyPressed)
+        root.bind("<Button-1>", lambda e: e.widget.focus_set()) 
         self.renderTab()
         root.mainloop()
 
@@ -258,7 +279,7 @@ class GUI:
     
     def cellClick(self, event):
         stringIndex, lineIndex = map(int, self.returnTags(event)[2].split("-")) # map(int) makes them all ints instead of strings
-        print("CELL INDEX:", stringIndex, lineIndex)
+        #print("CELL INDEX:", stringIndex, lineIndex)
         
         # Deselect previous cell if there is one
         if self.selected_cell is not None:
@@ -285,6 +306,8 @@ class GUI:
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text
     
     def keyPressed(self, event): 
+        if isinstance(event.widget, tk.Entry): # prevent from typing in entry and typing number in cell at the same time 
+            return 
         if self.selected_tuning is not None: # if tuning label is selected 
             # Handle typing for tuning labels
             char = event.char
@@ -411,9 +434,18 @@ class GUI:
             self.renderTab()
             print("redo")
     
-    def updateStack(self):
-        """Resets redo stack and adds to undo stack"""
+    def updateStack(self): 
+        """Resets redo stack and adds to undo stack. Storing the whole array is technically inefficient,
+        however for this use case it does not really matter. GUI redraws likely will take longer than copying
+        the tab object in any reasonable scenario. Additionally the amount of storage this stack will take on
+        RAM is negligible."""
         self.stackRedo = []
+        
+        # prevent undo stack from getting unreasonably large  this shouldn't really be a big problem, but it's best 
+        # to put this here to avoid any possible issues even if unlikely
+        if len(self.stackUndo) >= 200:
+            self.stackUndo.pop(0)
+
         self.stackUndo.append(self.tab.createCopy())
 
     def exportTab(self):
@@ -453,7 +485,29 @@ class GUI:
             self.tab.transposeString(i, transposeDistance)
         self.tuning_var.set(self.transpose_var.get())
         self.changeTuningPreset(self.transpose_var.get()) # this will also re-render 
-
+    def saveChord(self):
+        if self.chordName.get() == "":
+            messagebox.showwarning("Error", "No name was selected for the chord.")
+            return
+        if self.chordName.get() in self.user_chords:
+            messagebox.showwarning("Error", "Chord name already in use.")
+            return
+        chord = self.tab.giveCurrentChord() 
+        if not chord:
+            messagebox.showwarning("Error", "No chord was selected. Make sure a cell is selected on a line with a chord.")
+            return
+        self.user_chords[self.chordName.get()] = chord
+        self.chordChoice['values'] = list(self.user_chords.keys())
+        self.chordChoice.set(self.chordName.get())
+        self.renderTab() 
+    def insertChord(self):
+        if self.chordChoice.get() == "":
+            messagebox.showwarning("Error", "No chord was selected. Please select a chord from the dropdown box.")
+            return
+        print(self.user_chords)
+        print(self.chordChoice.get())
+        self.tab.insertChord(self.user_chords[self.chordChoice.get()])
+        self.renderTab()
     def renderTab(self):
         # Clear the canvas before redrawing
         self.canvas.delete("all")
