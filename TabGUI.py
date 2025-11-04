@@ -122,11 +122,11 @@ class GUI:
         # Add deselect button
         deselect_button = tk.Button(controlsPane, text="Deselect", command=self.deselectCell, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
-        deselect_button.grid(row=0, column=0)
+        deselect_button.grid(row=0, column=8)
         # Add delete button
         delete_button = tk.Button(controlsPane, text="Delete", command=self.deleteCell, 
                                       bg="#ff6b6b", fg="white", font=("Helvetica", 12, "bold"))
-        delete_button.grid(row=0, column=0)
+        delete_button.grid(row=0, column=7)
         
         # Add Undo and Redo buttons
         undoRedoFrame = tk.Frame(controlsPane)
