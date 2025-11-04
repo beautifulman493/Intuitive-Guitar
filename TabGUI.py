@@ -114,7 +114,7 @@ class GUI:
         self.chordChoice.pack(padx=20, pady=20)
         self.chordName = tk.Entry(chordFrame)
         self.chordName.pack() 
-        saveChord = tk.Button(chordFrame, text="Save Current Chrord", command=self.saveChord)
+        saveChord = tk.Button(chordFrame, text="Save Current Chord", command=self.saveChord)
         saveChord.pack()
         insertChord = tk.Button(chordFrame, text="Insert Chord", command=self.insertChord)
         insertChord.pack() 
@@ -141,7 +141,18 @@ class GUI:
         # Add export button
         export_button = tk.Button(controlsPane, text="Export", command=self.exportTab, 
                                       bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
+        
         export_button.grid(row=0, column=6)
+
+        #Add save Tab button
+        save_button = tk.Button(controlsPane, text="Save", command=self.saveTab, 
+                                      bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
+        save_button.grid(row=1, column=6)
+
+        #Add load Tab button
+        load_button = tk.Button(controlsPane, text="Load", command=self.loadTab, 
+                                      bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
+        load_button.grid(row=1, column=7)
         
         # Add symbol buttons
         symbol_frame = tk.Frame(controlsPane)
@@ -447,6 +458,45 @@ class GUI:
             self.stackUndo.pop(0)
 
         self.stackUndo.append(self.tab.createCopy())
+
+    def saveTab(self):
+        """save the guitar tab to a csv file"""
+        try:
+            # Open file dialog to choose save location
+            filename = filedialog.asksaveasfilename(
+                defaultextension=".csv",
+                filetypes=[("Comma Seperated Values", "*.csv"), ("All files", "*.*")],
+                title="Save Guitar Tab"
+            )
+            
+            # If user didn't cancel the dialog
+            if filename:
+                self.tab.saveCSV(filename)
+                messagebox.showinfo("Save Successful", f"Tab saved to:\n{filename}")
+                print(f"Tab saved to: {filename}")
+        except Exception as e:
+            messagebox.showerror("Save Failed", f"Failed to save tab:\n{str(e)}")
+            print(f"Export error: {e}")
+
+    def loadTab(self):
+        """load the guitar tab from a csv file"""
+        try:
+            # Open file dialog to choose save location
+            filename = filedialog.askopenfilename(
+            defaultextension=".csv",
+            filetypes=[("Comma Separated Values", "*.csv"), ("All files", "*.*")],
+            title="Open Guitar Tab"
+        )
+            
+            # If user didn't cancel the dialog
+            if filename:
+                self.tab.loadCSV(filename)
+                self.renderTab() 
+                messagebox.showinfo("Load Successful", f"Tab loaded from:\n{filename}")
+                print(f"Tab loaded from: {filename}")
+        except Exception as e:
+            messagebox.showerror("Load Failed", f"Failed to load tab:\n{str(e)}")
+            print(f"Export error: {e}")        
 
     def exportTab(self):
         """Export the guitar tab to a text file"""

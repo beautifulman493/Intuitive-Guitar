@@ -144,7 +144,7 @@ class GuitarTab:
             f.write("=" * 70 + "\n")
 
     def saveCSV(self, filename="SavedFile"):
-        with open(filename + ".csv", 'w', newline='') as csvfile:
+        with open(filename, 'w', newline='') as csvfile:
             csv_writer = csv.writer(csvfile, delimiter = ' ')
             csv_writer.writerows(self.data)
 
