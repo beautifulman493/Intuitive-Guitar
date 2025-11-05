@@ -149,7 +149,50 @@ class GuitarTab:
             csv_writer.writerows(self.data)
 
     def loadCSV(self, filename):
-       self.data = np.loadtxt(filename, delimiter=' ', dtype=float) #no validity checking/error catching
+        import os
+
+        #If the file doesn't exist, raise an error
+        if not os.path.exists(filename):
+            raise FileNotFoundError(f"Couldn't find file: {filename}")
+        
+        try:
+            
+            tab_data = np.loadtxt(filename, delimiter = ' ', dtype = float)
+            
+            #if there is no data, raise an error
+            if tab_data.size == 0:
+                raise ValueError("Input file is either empty or has invalid data")
+
+            #If there 2 dimensions (rows, and columns) raise an error
+            if len(tab_data.shape) != 2:
+                raise ValueError("Input file doesn't have 2D table")
+            
+            #If there are any characters that aren't numbers raise an error
+            if np.isnan(tab_data).any():
+                raise ValueError("Input File contains non-numeric values.")
+
+            rows, cols = tab_data.shape
+            
+            #If the csv has valid format for a tab, set the data structure's attributes == input file attributes
+            self.strings = rows
+            self.length = cols
+            self.data = tab_data
+            print("File loaded successfully")
+            return True
+
+        except FileNotFoundError as e:
+            print(f"FileNotFoundError: {e}")
+            return False
+
+        except ValueError as e:
+            print(f"Input file had an invalid format: {e}")
+            return False
+        
+        except Exception as e:
+            print(f"Unexpected problem while loading file: {e}")
+            return False
+
+
 
     def transposeString(self, string, distance):
         for i in range(self.length):
