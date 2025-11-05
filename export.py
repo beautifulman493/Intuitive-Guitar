@@ -1,5 +1,6 @@
 import csv
 import numpy as np
+import presets
 def formattedPrint(tab):
         for string in range(tab.strings):
             for idx in range(tab.curr):
@@ -72,7 +73,10 @@ def exportToASCII(tab, filename, notes_per_line=60, min_positions=50):
                     note = int(tab.data[string, pos])
                     if note >= 0:
                         # Format note with proper spacing (3 chars per position)
-                        if note < 10:
+                        if note >= 100 and note <106:
+                            value = note % 100
+                            line += "-"+presets.symbols[int(value)][1]+"-"
+                        elif note < 10:
                             line += f"-{note}-"
                         else:
                             line += f"{note}-"
