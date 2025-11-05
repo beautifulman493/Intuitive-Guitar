@@ -34,8 +34,8 @@ class UserControls:
         self.transpose_var = tk.StringVar(value="Standard")
         self.transposeChoice = tk.OptionMenu(transposeFrame, self.transpose_var, *presets.tuning_presets[6].keys())
         self.transposeChoice.pack() 
-        self.transposeButton = tk.Button(transposeFrame, text="transpose", command=controller.transposeTab)
-        self.transposeButton.pack()
+        transposeButton = tk.Button(transposeFrame, text="transpose", command=controller.transposeTab)
+        transposeButton.pack()
 
         chordFrame = tk.Frame(controlsPane, borderwidth=2, relief="sunken", padx=5,pady=5)
         chordFrame.grid(row=0, column=3)

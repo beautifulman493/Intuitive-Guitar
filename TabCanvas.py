@@ -137,6 +137,7 @@ class TabCanvas:
             prev_cell = f"{selected_cell[0]}-{selected_cell[1]}"
             self.canvas.itemconfig(f"background&&{prev_cell}", fill="#585959")
             self.controller.selected_cell = None
+            
     def removeSelectedTuning(self):
         if self.controller.selected_tuning is not None:
             self.canvas.itemconfig(f"tuning&&{self.controller.selected_tuning}", fill="blue")

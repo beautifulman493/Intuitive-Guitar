@@ -51,13 +51,10 @@ class GuitarTab:
         self.data = new_data
         self.length = new_length
 
-    
-
-
     def transposeString(self, string, distance):
         for i in range(self.length):
             if (self.data[string, i] != -1):
-                self.data[string, i] += distance 
+                self.data[string, i] += -distance 
             if (self.data[string, i] < -1): # fix any notes that were transposed under -1 
                 self.data[string, i] = -1
 
