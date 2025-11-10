@@ -14,20 +14,29 @@ class TabCanvas:
         canvasFrame.pack()
         self.canvas = tk.Canvas(canvasFrame, width=950, height=500, bg="white")
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        self.renderedSegments = set()
 
         scrollbar = tk.Scrollbar(canvasFrame)
         scrollbar.config(command=self.canvas.yview)
-        self.canvas.config(yscrollcommand=scrollbar.set)
+        def on_scroll(first, last):
+            scrollbar.set(first, last)  
+            self.renderScreen() 
+        self.canvas.config(yscrollcommand=on_scroll)
         root.unbind_class("Scrollbar", "<MouseWheel>")
         for widget in (self.canvas, scrollbar):
             widget.bind("<Enter>", lambda e: root.bind("<MouseWheel>", 
                                                                   lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units")))
             widget.bind("<Leave>", lambda e: root.unbind("<MouseWheel>") )
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-    def renderTab(self):
-        # Clear the canvas before redrawing
-        self.canvas.delete("all")
+        
 
+    def renderScreen(self):
+        """This is a new version of render tab that uses virtualization. Instead of rendering
+        the entire tab, it just renders what is on screen. It will not rerender what was previously
+        on screen though, so keep that in mind. renderTab will discard the old rendered data.
+        Before, the program would struggle with like 5000 lines, but now I was able to get 
+        it to run with 50 million lines with no issues."""
+        print("RENDER")
         tab = self.controller.tab
         selected_cell = self.controller.selected_cell
         selected_tuning = self.controller.selected_tuning 
@@ -39,13 +48,40 @@ class TabCanvas:
         noteSizeY = 20
         wrappingSpacing = noteSizeY * tab.strings + 40  # Extra space for capo label
         tuningLabelWidth = 25  # Width for tuning labels
+
+        numSegments = math.ceil(tab.length / cellsPerSegment) 
+        totalTabHeight = (wrappingSpacing * numSegments)
+
+        # resize scroll bar 
+        currScrollregion = self.canvas.cget("scrollregion")
+        if currScrollregion: # don't split if cget returned empty string 
+            currScrollregion = int(currScrollregion.split()[3])
+        if totalTabHeight != currScrollregion:
+            self.canvas.configure(scrollregion=(0,0,0,totalTabHeight)) 
+
+        topScreen, bottomScreen = self.canvas.yview() 
+        topScreen *= totalTabHeight
+        bottomScreen *= totalTabHeight
+
+        # this is the amount of extra off screen segments that will be rendered - this minimizes
+        # the amount of flashing when scrolling. higher values may lag but are more visually stable 
+        segmentPadding = 3
+        firstVisibleSegment = max(0, int(topScreen/wrappingSpacing)-segmentPadding)
+        lastVisibleSegment = min(numSegments-1, int(bottomScreen/wrappingSpacing)+segmentPadding)
+        visibleSegments = set(range(firstVisibleSegment, lastVisibleSegment+1))
+        toRender = visibleSegments - self.renderedSegments
+        toRemove = self.renderedSegments - visibleSegments 
+        self.renderedSegments = visibleSegments
+
+        for i in toRemove:
+            self.canvas.delete(f"segment-{i}")
         
         # Display capo information if capo is set
         capo_offset = 0
         if tab.capo > 0:
             capo_offset = 20
             
-        for tabSegment in range(math.ceil(tab.length / cellsPerSegment)):
+        for tabSegment in toRender:
             # Draw capo indicator if capo is set
             if tab.capo > 0:
                 capo_y = tabSegment * wrappingSpacing
@@ -53,7 +89,7 @@ class TabCanvas:
                                       text=f"Capo {tab.capo}", 
                                       fill="red", 
                                       font=("Helvetica", 11, "bold"),
-                                      tags=("capo"))
+                                      tags=("capo", f"segment-{tabSegment}"))
             
             cellsInCurrLine = 0
             cellsLeftInFullTab = tab.length - (tabSegment*cellsPerSegment)
@@ -83,8 +119,8 @@ class TabCanvas:
                     currY1 = (string*noteSizeY + tabSegment * wrappingSpacing) + capo_offset
 
                     # separate tags are needed so you can change the color of only the background 
-                    cellTag = ("cell", "background", f"{string}-{actualCell}")
-                    textTag = ("cell", "text", f"{string}-{actualCell}")
+                    cellTag = ("cell", "background", f"{string}-{actualCell}", f"segment-{tabSegment}")
+                    textTag = ("cell", "text", f"{string}-{actualCell}", f"segment-{tabSegment}")
                     if (string, actualCell) == selected_cell: # if currently selected cell
                         self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#87CEEB", tags=cellTag)
                     else:
@@ -97,11 +133,16 @@ class TabCanvas:
                         
                     self.canvas.create_text((currX1 + currX1+noteSizeX)/2, (currY1 + currY1+noteSizeY)/2, 
                                             text=fretValue, fill="white", font=("Helvetica", 8, "bold"), tags=textTag)
-        self.canvas.configure(scrollregion=self.canvas.bbox("all")) # resize scroll bar 
+        
         self.canvas.tag_bind("cell", "<Button-1>", self.cellClick)
         self.canvas.tag_bind("cell", "<Enter>", self.cellHoverEnter)
         self.canvas.tag_bind("cell", "<Leave>", self.cellHoverLeave)
         self.canvas.tag_bind("tuning", "<Button-1>", self.tuningLabelClick)
+        
+    def renderTab(self):
+        self.renderedSegments = set()
+        self.canvas.delete("all")
+        self.renderScreen() 
 
     def tuningLabelClick(self, event):
         """Handle click on tuning label to select it for editing"""
@@ -159,4 +200,4 @@ class TabCanvas:
         stringIndex, lineIndex = map(int, cellIndex.split("-"))
         # Only change color back if this cell is not selected
         if self.controller.selected_cell != (stringIndex, lineIndex):
-            self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text
+            self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text 

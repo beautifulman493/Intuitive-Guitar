@@ -60,11 +60,8 @@ class GuitarTab:
 
     def createCopy(self):
         tabClone = GuitarTab(self.strings, self.length)
-        for string in range(self.strings):
-            for idx in range(self.length):
-                if (self.data[string, idx] != -1):
-                    tabClone.curr = [string, idx]
-                    tabClone.addNote(self.data[string, idx])
+        tabClone.data = np.copy(self.data)
+
         tabClone.tuning = self.tuning
         tabClone.curr = self.curr
         tabClone.capo = self.capo
