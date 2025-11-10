@@ -21,11 +21,11 @@ class TabController:
         self.stackRedo = []
 
         # this part is for testing purposes (you are free to delete if no longer necessary)
-        self.tab.curr = [5, 3]
+        self.tab.curr = [(5, 3)]
         self.tab.addNote(3)
-        self.tab.curr = [4,3]
+        self.tab.curr = [(4, 3)]
         self.tab.addNote(5)
-        self.tab.curr = [3,3]
+        self.tab.curr = [(3, 3)]
         self.tab.addNote(5)
 
         self.root.bind("<Key>", self.keyPressed)
@@ -123,7 +123,11 @@ class TabController:
                 presets.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                 self.tabCanvas.renderTab()
             
-        elif self.selected_cell is not None:
+        else:
+            coords = self.tab.getCurrCoords()
+            if not coords:
+                return
+
             # Handle typing for cells
             numPressed = event.char
             
@@ -151,49 +155,50 @@ class TabController:
     
     def insertSymbol(self, symbol_code):
         """Insert a symbol into the currently selected cell"""
-        if self.selected_cell is None:
+        if not self.tab.getCurrCoords():
             return
         
         self.updateStack()
-        string, line = self.selected_cell
         self.tab.addNote(symbol_code)
         self.tabCanvas.renderTab()
     
     def insertNumber(self, keyPressed):
         #If no cell is selected, return.
-        if self.selected_cell is None:
+        coords = self.tab.getCurrCoords()
+        if not coords:
             return
         
         #If the input isn't a digit, return.
         
         #Stops the function if the number in selected cell is greater than 99.
-        string, line = self.selected_cell
-        note = self.tab.getNote(string, line)
-        if note != -1 and note > 9:
+        current_notes = [self.tab.getNote(string, line) for string, line in coords]
+        if any(note != -1 and note > 9 for note in current_notes):
             return
-        
-        if note == -1:
-            newNum = int(keyPressed)
-        else:
-            newNum = int(f"{note}{keyPressed}")
-        
-        #If the number we're adding to selected cell is more than 2 digits, return.
-        if newNum > 99:
-            return
-        
+
+        new_values = []
+        for note in current_notes:
+            if note == -1:
+                new_value = int(keyPressed)
+            else:
+                new_value = int(f"{note}{keyPressed}")
+            if new_value > 99:
+                return
+            new_values.append(new_value)
+
         self.updateStack()
         #Add new number to the data structure and re-render the tab.
-        # self.tab.curr = [string, line]
-        self.tab.addNote(newNum)
+        self.tab.addNote(new_values)
         self.tabCanvas.renderTab()
         
     def deleteCell(self):
         """Deletes content of current cell"""
-        if self.selected_cell is not None:
-            self.updateStack()
-            self.tab.removeCurrNote()
-            self.tabCanvas.renderTab()
-            print("Content deleted")
+        if not self.tab.getCurrCoords():
+            return
+
+        self.updateStack()
+        self.tab.removeCurrNote()
+        self.tabCanvas.renderTab()
+        print("Content deleted")
     
     def undo(self):
         """Undoes previous input"""
@@ -301,6 +306,9 @@ class TabController:
         if self.controls.chordName.get() in presets.user_chords:
             messagebox.showwarning("Error", "Chord name already in use.")
             return
+        if len(self.tab.getCurrCoords()) != 1:
+            messagebox.showwarning("Error", "Select a single cell before saving a chord.")
+            return
         chord = self.tab.giveCurrentChord() 
         if not chord:
             messagebox.showwarning("Error", "No chord was selected. Make sure a cell is selected on a line with a chord.")
@@ -313,8 +321,14 @@ class TabController:
         if self.controls.chordChoice.get() == "":
             messagebox.showwarning("Error", "No chord was selected. Please select a chord from the dropdown box.")
             return
+        if len(self.tab.getCurrCoords()) != 1:
+            messagebox.showwarning("Error", "Chord insertion requires a single selected cell.")
+            return
         self.updateStack()
-        self.tab.insertChord(presets.user_chords[self.controls.chordChoice.get()])
+        inserted = self.tab.insertChord(presets.user_chords[self.controls.chordChoice.get()])
+        if not inserted:
+            messagebox.showwarning("Error", "Chord insertion failed. Select a single target column.")
+            return
         self.tabCanvas.renderTab() 
 
 if __name__ == "__main__": # replacement for main (it used to be a separate file)

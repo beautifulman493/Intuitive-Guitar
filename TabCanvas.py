@@ -170,7 +170,7 @@ class TabCanvas:
         cellIndex = self.returnTags(event)[2]
         self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")  # Light blue color 
         self.controller.selected_cell  = (stringIndex, lineIndex)
-        self.controller.tab.curr = [stringIndex, lineIndex]
+        self.controller.tab.curr = [(stringIndex, lineIndex)]
     
     def removeSelectedCell(self):
         selected_cell = self.controller.selected_cell 
@@ -178,6 +178,7 @@ class TabCanvas:
             prev_cell = f"{selected_cell[0]}-{selected_cell[1]}"
             self.canvas.itemconfig(f"background&&{prev_cell}", fill="#585959")
             self.controller.selected_cell = None
+        self.controller.tab.curr = []
             
     def removeSelectedTuning(self):
         if self.controller.selected_tuning is not None:

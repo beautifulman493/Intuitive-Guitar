@@ -3,7 +3,7 @@ import numpy as np
 import presets
 def formattedPrint(tab):
         for string in range(tab.strings):
-            for idx in range(tab.curr):
+            for idx in range(tab.length):
                 if tab.data[string][idx] >= 0:
                     print(int(tab.data[string][idx]), end=" ")
                 else:
