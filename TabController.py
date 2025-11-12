@@ -13,8 +13,8 @@ class TabController:
         self.screen_height = self.root.winfo_screenheight()
         presets.set_scale(self.screen_height) # set scaling so widgets are correct size for resolution 
         screen_width = self.root.winfo_screenwidth()
-        starting_width = int(.5*1.4*self.screen_height)
-        starting_height = int(.65*self.screen_height)
+        starting_width = int(.6*1.4*self.screen_height)
+        starting_height = int(.58*self.screen_height)
         starting_x = int((.5*screen_width)-(.5*starting_width))
         starting_y = int((.5*self.screen_height)-(.5*starting_height))
         self.root.geometry(f"{starting_width}x{starting_height}+{starting_x}+{starting_y}")
@@ -41,7 +41,6 @@ class TabController:
         self.root.bind("<Key>", self.keyPressed)
         self.root.bind("<Button-1>", lambda e: e.widget.focus_set()) 
         # self.tabCanvas.renderTab() 
-        
 
     def changeCapo(self, value):
         """Change the capo position"""

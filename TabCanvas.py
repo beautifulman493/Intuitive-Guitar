@@ -57,7 +57,7 @@ class TabCanvas:
         self.cellsPerSegment = newCellsPerSegment # keep up to date 
 
         wrappingSpacing = uiSize["cell_size_y"] * tab.strings + uiSize["segment_spacing"] 
-        tuningLabelWidth = 25  # Width for tuning labels
+        tuningLabelWidth = uiSize["cell_size_x"]  # Width for tuning labels
 
         numSegments = math.ceil(tab.length / self.cellsPerSegment) 
         totalTabHeight = (wrappingSpacing * numSegments)
@@ -75,7 +75,7 @@ class TabCanvas:
 
         # this is the amount of extra off screen segments that will be rendered - this minimizes
         # the amount of flashing when scrolling. higher values may lag but are more visually stable 
-        segmentPadding = 2
+        segmentPadding = 3
 
         firstVisibleSegment = max(0, int(topScreen/wrappingSpacing)-segmentPadding)
         lastVisibleSegment = min(numSegments-1, int(bottomScreen/wrappingSpacing)+segmentPadding)
@@ -176,7 +176,6 @@ class TabCanvas:
 
     def cellClick(self, event):
         stringIndex, lineIndex = map(int, self.returnTags(event)[2].split("-")) # map(int) makes them all ints instead of strings
-
         self.removeSelectedCell() 
         self.removeSelectedTuning()
         # Select the new cell

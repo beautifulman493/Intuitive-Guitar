@@ -63,11 +63,11 @@ symbols = [
 scale = 1.0
 reference_screen_height = 1080
 ui_size = {
-      "cell_size_x": 30,
-      "cell_size_y": 20,
+      "cell_size_x": 40,
+      "cell_size_y": 30,
       "segment_spacing": 40,
-      "cell_font_size": 8,
-      "tuning_label_font_size": 9
+      "cell_font_size": 10,
+      "tuning_label_font_size": 12
 }
 
 def set_scale(screen_height):
