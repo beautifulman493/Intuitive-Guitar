@@ -60,6 +60,31 @@ symbols = [
             ("Slide Down (\\)", "\\", 104),
             ("Vibrato (~)", "~", 105)
         ]
+scale = 1.0
+reference_screen_height = 1080
+ui_size = {
+      "cell_size_x": 30,
+      "cell_size_y": 20,
+      "segment_spacing": 40,
+      "cell_font_size": 8,
+      "tuning_label_font_size": 9
+}
+
+def set_scale(screen_height):
+        global scale
+        global reference_screen_height
+        scale = screen_height/reference_screen_height
+        for i in ui_size:
+            ui_size[i] = int(ui_size[i]*scale)
+        # allows it to rescale later correctly. I don't think we'll ever actually do this
+        # but I'm putting it here in case something changes. 
+        reference_screen_height = screen_height
+        print("SCALE:", scale)
+
+def scale_size(base_size):
+      """helper method for scaling"""
+      return int(base_size * scale)
+      
 def findTransposeDistance(srcNote, targetNote):
         srcIndex = notesReference.index(srcNote)
         targetIndex = notesReference.index(targetNote)

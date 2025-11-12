@@ -1,14 +1,24 @@
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from GuitarTab import GuitarTab
-from tkinter import messagebox
 import export
 import presets
 from TabCanvas import TabCanvas
 from UserControls import UserControls
+import ctypes
 class TabController:
     def __init__(self):
+        ctypes.windll.shcore.SetProcessDpiAwareness(1) # avoids windows scaling issue 
         self.root = tk.Tk()
+        self.screen_height = self.root.winfo_screenheight()
+        presets.set_scale(self.screen_height) # set scaling so widgets are correct size for resolution 
+        screen_width = self.root.winfo_screenwidth()
+        starting_width = int(.5*1.4*self.screen_height)
+        starting_height = int(.65*self.screen_height)
+        starting_x = int((.5*screen_width)-(.5*starting_width))
+        starting_y = int((.5*self.screen_height)-(.5*starting_height))
+        self.root.geometry(f"{starting_width}x{starting_height}+{starting_x}+{starting_y}")
+
         self.tab = GuitarTab()
         self.selected_cell = None  # Track the currently selected cell
         self.selected_tuning = None  # Track the currently selected tuning label
@@ -30,7 +40,7 @@ class TabController:
 
         self.root.bind("<Key>", self.keyPressed)
         self.root.bind("<Button-1>", lambda e: e.widget.focus_set()) 
-        self.tabCanvas.renderTab() 
+        # self.tabCanvas.renderTab() 
         
 
     def changeCapo(self, value):

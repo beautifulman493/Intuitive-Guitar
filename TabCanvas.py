@@ -3,6 +3,8 @@ import tkinter as tk
 import math 
 import presets
 
+import time
+
 if TYPE_CHECKING: # allows for proper vscode autocomplete when using methods from GUI 
     from TabController import TabController
 
@@ -11,23 +13,27 @@ class TabCanvas:
 
         self.controller = controller
         canvasFrame = tk.Frame(root)
-        canvasFrame.pack()
-        self.canvas = tk.Canvas(canvasFrame, width=950, height=500, bg="white")
+        canvasFrame.pack(fill=tk.BOTH, expand="True")
+        self.canvas = tk.Canvas(canvasFrame,  bg="white")
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.renderedSegments = set()
+        self.cellsPerSegment = 1
 
-        scrollbar = tk.Scrollbar(canvasFrame)
-        scrollbar.config(command=self.canvas.yview)
-        def on_scroll(first, last):
-            scrollbar.set(first, last)  
-            self.renderScreen() 
-        self.canvas.config(yscrollcommand=on_scroll)
+        self.resize_debounce_id = None
+        self.is_resizing = True # intentionally set true to fix unintentional renders at start 
+
+        self.scrollbar = tk.Scrollbar(canvasFrame)
+        self.scrollbar.config(command=self.canvas.yview)
+        
+        self.canvas.config(yscrollcommand=self.on_scroll)
         root.unbind_class("Scrollbar", "<MouseWheel>")
-        for widget in (self.canvas, scrollbar):
+        for widget in (self.canvas, self.scrollbar):
             widget.bind("<Enter>", lambda e: root.bind("<MouseWheel>", 
                                                                   lambda event: self.canvas.yview_scroll(-int(event.delta / 120), "units")))
             widget.bind("<Leave>", lambda e: root.unbind("<MouseWheel>") )
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+
+        self.canvas.bind("<Configure>", self.on_resize)
         
 
     def renderScreen(self):
@@ -36,23 +42,27 @@ class TabCanvas:
         on screen though, so keep that in mind. renderTab will discard the old rendered data.
         Before, the program would struggle with like 5000 lines, but now I was able to get 
         it to run with 50 million lines with no issues."""
-        print("RENDER")
+
+        uiSize = presets.ui_size # shorthand 
         tab = self.controller.tab
         selected_cell = self.controller.selected_cell
         selected_tuning = self.controller.selected_tuning 
         
-        spacingY = 10
-        spacingX = 5
-        cellsPerSegment = 30 
-        noteSizeX = 30
-        noteSizeY = 20
-        wrappingSpacing = noteSizeY * tab.strings + 40  # Extra space for capo label
+        currentWidth = self.canvas.winfo_width()
+        #cellsPerSegment = 30
+        newCellsPerSegment = max(1,int(currentWidth / uiSize["cell_size_x"]) - 1) # account for tuning label 
+        if (newCellsPerSegment != self.cellsPerSegment): # if cellsPerSegment has changed, then we need to rerender the tab 
+            self.renderedSegments = set()
+            self.canvas.delete("all")
+        self.cellsPerSegment = newCellsPerSegment # keep up to date 
+
+        wrappingSpacing = uiSize["cell_size_y"] * tab.strings + uiSize["segment_spacing"] 
         tuningLabelWidth = 25  # Width for tuning labels
 
-        numSegments = math.ceil(tab.length / cellsPerSegment) 
+        numSegments = math.ceil(tab.length / self.cellsPerSegment) 
         totalTabHeight = (wrappingSpacing * numSegments)
 
-        # resize scroll bar 
+        # resize scroll bar if necessary 
         currScrollregion = self.canvas.cget("scrollregion")
         if currScrollregion: # don't split if cget returned empty string 
             currScrollregion = int(currScrollregion.split()[3])
@@ -65,7 +75,8 @@ class TabCanvas:
 
         # this is the amount of extra off screen segments that will be rendered - this minimizes
         # the amount of flashing when scrolling. higher values may lag but are more visually stable 
-        segmentPadding = 3
+        segmentPadding = 2
+
         firstVisibleSegment = max(0, int(topScreen/wrappingSpacing)-segmentPadding)
         lastVisibleSegment = min(numSegments-1, int(bottomScreen/wrappingSpacing)+segmentPadding)
         visibleSegments = set(range(firstVisibleSegment, lastVisibleSegment+1))
@@ -88,19 +99,19 @@ class TabCanvas:
                 self.canvas.create_text(tuningLabelWidth + 100, capo_y + 10, 
                                       text=f"Capo {tab.capo}", 
                                       fill="red", 
-                                      font=("Helvetica", 11, "bold"),
+                                      font=("Helvetica", uiSize["tuning_label_font_size"], "bold"),
                                       tags=("capo", f"segment-{tabSegment}"))
             
             cellsInCurrLine = 0
-            cellsLeftInFullTab = tab.length - (tabSegment*cellsPerSegment)
-            if tab.length - (tabSegment * cellsPerSegment) >= 30:
-                cellsInCurrLine = 30
+            cellsLeftInFullTab = tab.length - (tabSegment*self.cellsPerSegment)
+            if tab.length - (tabSegment * self.cellsPerSegment) >= self.cellsPerSegment:
+                cellsInCurrLine = self.cellsPerSegment
             else: 
                 cellsInCurrLine = cellsLeftInFullTab
             for string in range(tab.strings):
                 # Draw tuning label for each string (clickable)
                 tuning_note = tab.getTuning(string)
-                currY1 = (string*noteSizeY + tabSegment * wrappingSpacing) + capo_offset
+                currY1 = (string*uiSize["cell_size_y"] + tabSegment * wrappingSpacing) + capo_offset
                 
                 # Choose color based on selection
                 if selected_tuning == string:
@@ -108,31 +119,33 @@ class TabCanvas:
                 else:
                     label_color = "blue"
                     
-                tuning_label = self.canvas.create_text(tuningLabelWidth/2, currY1 + noteSizeY/2, 
+                tuning_label = self.canvas.create_text(tuningLabelWidth/2, currY1 + uiSize["cell_size_y"]/2, 
                                     text=tuning_note, fill=label_color, 
-                                    font=("Helvetica", 10, "bold"),
+                                    font=("Helvetica", uiSize["tuning_label_font_size"], "bold"),
                                     tags=("tuning", str(string)))
                 
                 for cell in range(cellsInCurrLine):
-                    actualCell = cell+tabSegment*cellsPerSegment
-                    currX1 = tuningLabelWidth + (cell*noteSizeX)
-                    currY1 = (string*noteSizeY + tabSegment * wrappingSpacing) + capo_offset
+                    actualCell = cell+tabSegment*self.cellsPerSegment
+                    currX1 = tuningLabelWidth + (cell*uiSize["cell_size_x"])
+                    currY1 = (string*uiSize["cell_size_y"] + tabSegment * wrappingSpacing) + capo_offset
 
                     # separate tags are needed so you can change the color of only the background 
                     cellTag = ("cell", "background", f"{string}-{actualCell}", f"segment-{tabSegment}")
                     textTag = ("cell", "text", f"{string}-{actualCell}", f"segment-{tabSegment}")
                     if (string, actualCell) == selected_cell: # if currently selected cell
-                        self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#87CEEB", tags=cellTag)
+                        self.canvas.create_rectangle(currX1, currY1, currX1+uiSize["cell_size_x"], 
+                                                     currY1+uiSize["cell_size_y"], fill="#87CEEB", tags=cellTag)
                     else:
-                        self.canvas.create_rectangle(currX1, currY1, currX1+noteSizeX, currY1+noteSizeY, fill="#585959", tags=cellTag)
+                        self.canvas.create_rectangle(currX1, currY1, currX1+uiSize["cell_size_x"], 
+                                                     currY1+uiSize["cell_size_y"], fill="#585959", tags=cellTag)
                     fretValue = tab.getNote(string,actualCell)
                     if fretValue == -1: # if fret is empty, then display as empty (not as -1)
                         fretValue = ""
                     elif fretValue >= 100:  # Symbol codes
                         fretValue = presets.symbol_display.get(fretValue, "")
                         
-                    self.canvas.create_text((currX1 + currX1+noteSizeX)/2, (currY1 + currY1+noteSizeY)/2, 
-                                            text=fretValue, fill="white", font=("Helvetica", 8, "bold"), tags=textTag)
+                    self.canvas.create_text((currX1 + currX1+uiSize["cell_size_x"])/2, (currY1 + currY1+uiSize["cell_size_y"])/2, 
+                                            text=fretValue, fill="white", font=("Helvetica", uiSize["cell_font_size"], "bold"), tags=textTag)
         
         self.canvas.tag_bind("cell", "<Button-1>", self.cellClick)
         self.canvas.tag_bind("cell", "<Enter>", self.cellHoverEnter)
@@ -202,3 +215,29 @@ class TabCanvas:
         # Only change color back if this cell is not selected
         if self.controller.selected_cell != (stringIndex, lineIndex):
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text 
+    def on_resize(self, event):
+        """Rerenders for resizing, while applying debounce. Without debouncing, the window lags way more when
+        resizing. This does come with the downside that it takes a second to rerender when resizing, however it 
+        keeps it feeling responsive, which makes this worthwhile in my opinion. Unfortunately even with this 
+        optimization, resizing is still laggy. I think it's basically just from tkinters backend rescaling behavior,
+        it struggles when you resize a window that contains a canvas with 1000s of rectangles in it."""
+        if event.widget != self.canvas:
+            return
+        self.is_resizing = True
+        if self.resize_debounce_id:
+            self.controller.root.after_cancel(self.resize_debounce_id)
+
+        # self.canvas.delete("all") 
+        # self.renderedSegments.clear() # this fixes the lag, however makes everything blank while resizing 
+
+        self.resize_debounce_id = self.controller.root.after(150, self.resize_done)
+    def resize_done(self):
+        self.renderScreen()
+        self.is_resizing = False
+    def on_scroll(self, first, last):
+            self.scrollbar.set(first, last) 
+            # I found that on_scroll is called when resizing the window, so this part prevents it from creating a 
+            # double render. Rerendering is already handled by root.bind("<Configure>", self.on_resize)
+            if not self.is_resizing: 
+                self.renderScreen() 
+            

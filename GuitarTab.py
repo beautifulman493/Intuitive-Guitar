@@ -1,7 +1,7 @@
 import numpy as np
 
 class GuitarTab:
-    def __init__(self, strings=6, length=500):
+    def __init__(self, strings=6, length=5000):
         self.strings = strings
         self.length = length
         self.data = np.zeros((strings, length)) - 1   #-1 means no tab
