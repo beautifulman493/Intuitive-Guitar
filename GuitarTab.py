@@ -23,39 +23,13 @@ class GuitarTab:
             return self.tuning[-(string_index + 1)] # reverse order to match with typical tab notation 
         return ''
 
-    def _normalize_curr(self):
-        """Return current coordinates as list of (string, column) tuples."""
-        if self.curr is None:
-            self.curr = []
-            return []
-        if (
-            isinstance(self.curr, (list, tuple))
-            and len(self.curr) == 2
-            and all(isinstance(x, (int, np.integer)) for x in self.curr)
-        ):
-            normalized = [(int(self.curr[0]), int(self.curr[1]))]
-            self.curr = normalized
-            return normalized.copy()
-        normalized = []
-        for coord in self.curr:
-            if (
-                isinstance(coord, (list, tuple, np.ndarray))
-                and len(coord) == 2
-            ):
-                string_idx, column_idx = coord
-                normalized.append((int(string_idx), int(column_idx)))
-            else:
-                raise ValueError("curr must contain coordinate pairs")
-        self.curr = normalized
-        return normalized.copy()
-
     def getCurrCoords(self):
         """Public accessor for current coordinates."""
-        return self._normalize_curr()
+        return list(self.curr)
 
     def addNote(self, note):
         """Adds note at current coordinates"""
-        coords = self._normalize_curr()
+        coords = self.getCurrCoords()
         if not coords:
             return
         if isinstance(note, (list, tuple, np.ndarray)):
@@ -73,7 +47,7 @@ class GuitarTab:
         self.editNote(lengthIdx, stringIdx, -1)
 
     def removeCurrNote(self):
-        coords = self._normalize_curr()
+        coords = self.getCurrCoords()
         for string_idx, column_idx in coords:
             self.data[string_idx, column_idx] = -1
     
@@ -103,12 +77,12 @@ class GuitarTab:
         tabClone.data = np.copy(self.data)
 
         tabClone.tuning = self.tuning
-        tabClone.curr = self._normalize_curr()
+        tabClone.curr = self.getCurrCoords()
         tabClone.capo = self.capo
         return tabClone
     
     def insertChord(self, chord): # will work with any number of strings 
-        coords = self._normalize_curr()
+        coords = self.getCurrCoords()
         if len(coords) != 1:
             return False
         column_idx = coords[0][1]
@@ -121,7 +95,7 @@ class GuitarTab:
         """Returns the current 'chord' as a list"""
         chord = []
         hasNotes = False
-        coords = self._normalize_curr()
+        coords = self.getCurrCoords()
         if len(coords) != 1:
             return False
         column_idx = coords[0][1]
@@ -134,5 +108,3 @@ class GuitarTab:
             return chord 
         else:
             return False
-        
-
