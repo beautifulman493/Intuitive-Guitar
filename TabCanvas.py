@@ -35,6 +35,14 @@ class TabCanvas:
 
         self.canvas.bind("<Configure>", self.on_resize)
         
+        # Add box select variables
+        self.box_select_start = None
+        self.box_select_rect = None
+        
+        # Add box select bindings
+        self.canvas.bind("<ButtonPress-1>", self.on_mouse_press)
+        self.canvas.bind("<B1-Motion>", self.on_mouse_drag)
+        self.canvas.bind("<ButtonRelease-1>", self.on_mouse_release)
 
     def renderScreen(self):
         """This is a new version of render tab that uses virtualization. Instead of rendering
@@ -147,15 +155,111 @@ class TabCanvas:
                     self.canvas.create_text((currX1 + currX1+uiSize["cell_size_x"])/2, (currY1 + currY1+uiSize["cell_size_y"])/2, 
                                             text=fretValue, fill="white", font=("Helvetica", uiSize["cell_font_size"], "bold"), tags=textTag)
         
-        self.canvas.tag_bind("cell", "<Button-1>", self.cellClick)
+        # Note: cellClick is now handled via on_mouse_press instead of tag_bind
         self.canvas.tag_bind("cell", "<Enter>", self.cellHoverEnter)
         self.canvas.tag_bind("cell", "<Leave>", self.cellHoverLeave)
-        self.canvas.tag_bind("tuning", "<Button-1>", self.tuningLabelClick)
+        # Note: tuningLabelClick is now handled via on_mouse_press instead of tag_bind
         
     def renderTab(self):
         self.renderedSegments = set()
         self.canvas.delete("all")
         self.renderScreen() 
+
+    def on_mouse_press(self, event):
+        """Start box select or handle cell click"""
+        # Convert canvas coordinates to account for scrolling
+        x = self.canvas.canvasx(event.x)
+        y = self.canvas.canvasy(event.y)
+        
+        # Check if clicking on a cell or tuning label
+        items = self.canvas.find_overlapping(x, y, x, y)
+        if items:
+            tags = self.canvas.gettags(items[0])
+            if "cell" in tags:
+                self.cellClick(event)
+                return
+            elif "tuning" in tags:
+                self.tuningLabelClick(event)
+                return
+        
+        # Start box select
+        self.box_select_start = (x, y)
+        self.removeSelectedCell()
+        self.removeSelectedTuning()
+
+    def on_mouse_drag(self, event):
+        """Draw selection box while dragging"""
+        if self.box_select_start is None:
+            return
+        
+        # Convert canvas coordinates
+        x = self.canvas.canvasx(event.x)
+        y = self.canvas.canvasy(event.y)
+        
+        # Remove old rectangle if it exists
+        if self.box_select_rect:
+            self.canvas.delete(self.box_select_rect)
+        
+        # Draw new rectangle
+        x1, y1 = self.box_select_start
+        self.box_select_rect = self.canvas.create_rectangle(
+            x1, y1, x, y,
+            outline="blue",
+            width=2,
+            dash=(5, 5),
+            tags="selection_box"
+        )
+
+    def on_mouse_release(self, event):
+        """Complete box select and select all cells in the box"""
+        if self.box_select_start is None:
+            return
+        
+        # Convert canvas coordinates
+        x = self.canvas.canvasx(event.x)
+        y = self.canvas.canvasy(event.y)
+        
+        x1, y1 = self.box_select_start
+        
+        # Normalize coordinates (handle dragging in any direction)
+        min_x, max_x = min(x1, x), max(x1, x)
+        min_y, max_y = min(y1, y), max(y1, y)
+        
+        # Find all cells within the selection box
+        selected_cells = []
+        items = self.canvas.find_overlapping(min_x, min_y, max_x, max_y)
+        
+        for item in items:
+            tags = self.canvas.gettags(item)
+            if "cell" in tags and "background" in tags:
+                # Extract string and column from tags
+                for tag in tags:
+                    if "-" in tag and tag[0].isdigit():
+                        parts = tag.split("-")
+                        if len(parts) == 2:
+                            try:
+                                string_idx = int(parts[0])
+                                col_idx = int(parts[1])
+                                selected_cells.append((string_idx, col_idx))
+                            except ValueError:
+                                pass
+        
+        # Remove duplicates and sort
+        selected_cells = sorted(list(set(selected_cells)))
+        
+        # Update the tab's current selection
+        if selected_cells:
+            self.controller.tab.curr = selected_cells
+            # Highlight all selected cells
+            for string_idx, col_idx in selected_cells:
+                cellIndex = f"{string_idx}-{col_idx}"
+                self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")
+        
+        # Clean up
+        if self.box_select_rect:
+            self.canvas.delete(self.box_select_rect)
+        self.box_select_rect = None
+        self.box_select_start = None
 
     def tuningLabelClick(self, event):
         """Handle click on tuning label to select it for editing"""
@@ -236,5 +340,4 @@ class TabCanvas:
             # I found that on_scroll is called when resizing the window, so this part prevents it from creating a 
             # double render. Rerendering is already handled by root.bind("<Configure>", self.on_resize)
             if not self.is_resizing: 
-                self.renderScreen() 
-            
+                self.renderScreen()
