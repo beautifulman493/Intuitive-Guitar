@@ -160,7 +160,9 @@ class TabController:
             elif event.keysym == "BackSpace":
                 self.updateStack()
                 self.tab.backspaceAllCells()
-                self.tabCanvas.renderTab()
+                # Update only the changed cells instead of full rerender
+                for string_idx, col_idx in coords:
+                    self.tabCanvas.updateCell(string_idx, col_idx)
         
     def deselectCell(self):
         """Deselect the currently selected cell or tuning label"""
@@ -172,9 +174,12 @@ class TabController:
         if not self.tab.getCurrCoords():
             return
         
+        coords = self.tab.getCurrCoords()
         self.updateStack()
         self.tab.addNote(symbol_code)
-        self.tabCanvas.renderTab()
+        # Update only the changed cells instead of full rerender
+        for string_idx, col_idx in coords:
+            self.tabCanvas.updateCell(string_idx, col_idx)
     
     def insertNumber(self, keyPressed):
         #If no cell is selected, return.
@@ -202,16 +207,21 @@ class TabController:
         self.updateStack()
         #Add new number to the data structure and re-render the tab.
         self.tab.addNote(new_values)
-        self.tabCanvas.renderTab()
+        # Update only the changed cells instead of full rerender
+        for string_idx, col_idx in coords:
+            self.tabCanvas.updateCell(string_idx, col_idx)
         
     def deleteCell(self):
         """Deletes content of current cell"""
         if not self.tab.getCurrCoords():
             return
 
+        coords = self.tab.getCurrCoords()
         self.updateStack()
         self.tab.removeCurrNote()
-        self.tabCanvas.renderTab()
+        # Update only the changed cells instead of full rerender
+        for string_idx, col_idx in coords:
+            self.tabCanvas.updateCell(string_idx, col_idx)
         print("Content deleted")
     
     def undo(self):

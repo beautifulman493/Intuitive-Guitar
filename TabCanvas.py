@@ -165,6 +165,26 @@ class TabCanvas:
         self.canvas.delete("all")
         self.renderScreen() 
 
+    def updateCell(self, string_idx, col_idx):
+        """Update a single cell without full rerender - optimized for typing"""
+        cellIndex = f"{string_idx}-{col_idx}"
+        
+        # Check if the cell is currently rendered (only update if visible)
+        text_items = self.canvas.find_withtag(f"text&&{cellIndex}")
+        if not text_items:
+            # Cell is not currently visible, no need to update
+            return
+        
+        # Get the current value from the tab
+        fretValue = self.controller.tab.getNote(string_idx, col_idx)
+        if fretValue == -1:
+            fretValue = ""
+        elif fretValue >= 100:  # Symbol codes
+            fretValue = presets.symbol_display.get(fretValue, "")
+        
+        # Update just the text of the cell
+        self.canvas.itemconfig(f"text&&{cellIndex}", text=fretValue)
+
     def on_mouse_press(self, event):
         """Start box select or handle cell click"""
         # Convert canvas coordinates to account for scrolling
