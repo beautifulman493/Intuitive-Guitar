@@ -45,7 +45,7 @@ class TabCanvas:
 
         uiSize = presets.ui_size # shorthand 
         tab = self.controller.tab
-        selected_cell = self.controller.selected_cell
+        selected_cells = self.controller.tab.curr
         selected_tuning = self.controller.selected_tuning 
         
         currentWidth = self.canvas.winfo_width()
@@ -132,7 +132,7 @@ class TabCanvas:
                     # separate tags are needed so you can change the color of only the background 
                     cellTag = ("cell", "background", f"{string}-{actualCell}", f"segment-{tabSegment}")
                     textTag = ("cell", "text", f"{string}-{actualCell}", f"segment-{tabSegment}")
-                    if (string, actualCell) == selected_cell: # if currently selected cell
+                    if (string, actualCell) in selected_cells: # if currently selected cell
                         self.canvas.create_rectangle(currX1, currY1, currX1+uiSize["cell_size_x"], 
                                                      currY1+uiSize["cell_size_y"], fill="#87CEEB", tags=cellTag)
                     else:
@@ -181,15 +181,13 @@ class TabCanvas:
         # Select the new cell
         cellIndex = self.returnTags(event)[2]
         self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")  # Light blue color 
-        self.controller.selected_cell  = (stringIndex, lineIndex)
         self.controller.tab.curr = [(stringIndex, lineIndex)]
     
     def removeSelectedCell(self):
-        selected_cell = self.controller.selected_cell 
-        if selected_cell is not None:
-            prev_cell = f"{selected_cell[0]}-{selected_cell[1]}"
+        selected_cells = self.controller.tab.curr
+        for cell in selected_cells:
+            prev_cell = f"{cell[0]}-{cell[1]}"
             self.canvas.itemconfig(f"background&&{prev_cell}", fill="#585959")
-            self.controller.selected_cell = None
         self.controller.tab.curr = []
             
     def removeSelectedTuning(self):
@@ -205,14 +203,14 @@ class TabCanvas:
         cellIndex = self.returnTags(event)[2]
         stringIndex, lineIndex = map(int, cellIndex.split("-"))
         # Only change color if this cell is not selected
-        if self.controller.selected_cell != (stringIndex, lineIndex):
+        if (stringIndex, lineIndex) not in self.controller.tab.curr:
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#808181") # change the background, not the text 
     
     def cellHoverLeave(self, event):
         cellIndex = self.returnTags(event)[2]
         stringIndex, lineIndex = map(int, cellIndex.split("-"))
         # Only change color back if this cell is not selected
-        if self.controller.selected_cell != (stringIndex, lineIndex):
+        if (stringIndex, lineIndex) not in self.controller.tab.curr:
             self.canvas.itemconfig(f"background&&{cellIndex}", fill="#585959") # change the background, not the text 
     def on_resize(self, event):
         """Rerenders for resizing, while applying debounce. Without debouncing, the window lags way more when

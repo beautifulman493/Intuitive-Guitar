@@ -20,7 +20,6 @@ class TabController:
         self.root.geometry(f"{starting_width}x{starting_height}+{starting_x}+{starting_y}")
 
         self.tab = GuitarTab()
-        self.selected_cell = None  # Track the currently selected cell
         self.selected_tuning = None  # Track the currently selected tuning label
 
         self.tabCanvas = TabCanvas(self.root, self) # contains logic 
@@ -37,6 +36,8 @@ class TabController:
         self.tab.addNote(5)
         self.tab.curr = [(3, 3)]
         self.tab.addNote(5)
+
+        self.tab.curr = [(3,3),(3,4),(3,5),(4,3),(4,4),(4,5),(5,3),(5,4),(5,5)]
 
         self.root.bind("<Key>", self.keyPressed)
         self.root.bind("<Button-1>", lambda e: e.widget.focus_set()) 
@@ -97,7 +98,7 @@ class TabController:
         # Update tuning dropdown options
         self.updateTuningDropdown()
         self.selected_tuning = None
-        self.selected_cell = None
+        self.tab.curr = []
         self.tabCanvas.renderTab()
 
     def keyPressed(self, event): 
@@ -156,6 +157,10 @@ class TabController:
                 self.insertNumber(numPressed)
             elif event.keysym == "Delete":
                 self.deleteCell()
+            elif event.keysym == "BackSpace":
+                self.updateStack()
+                self.tab.backspaceAllCells()
+                self.tabCanvas.renderTab()
         
     def deselectCell(self):
         """Deselect the currently selected cell or tuning label"""
@@ -214,7 +219,7 @@ class TabController:
         if (bool(self.stackUndo)):
             self.stackRedo.append(self.tab.createCopy())
             self.tab = self.stackUndo.pop()
-            self.selected_cell = None
+            self.tab.curr = []
             self.tabCanvas.renderTab()
             print("undo")
     
@@ -223,7 +228,7 @@ class TabController:
         if (bool(self.stackRedo)):
             self.stackUndo.append(self.tab.createCopy())
             self.tab = self.stackRedo.pop()
-            self.selected_cell = None
+            self.tab.curr = []
             self.tabCanvas.renderTab()
             print("redo")
     

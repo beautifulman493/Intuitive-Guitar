@@ -43,9 +43,6 @@ class GuitarTab:
                 self.doubleLength()
             self.data[string_idx, column_idx] = value
 
-    def removeNote(self, lengthIdx, stringIdx):
-        self.editNote(lengthIdx, stringIdx, -1)
-
     def removeCurrNote(self):
         coords = self.getCurrCoords()
         for string_idx, column_idx in coords:
@@ -108,3 +105,10 @@ class GuitarTab:
             return chord 
         else:
             return False
+    def backspaceAllCells(self):
+        coords = self.getCurrCoords()
+        for string_idx, column_idx in coords:
+            if self.data[string_idx, column_idx] > 9:
+                self.data[string_idx, column_idx] = self.data[string_idx, column_idx] // 10
+            else:
+                self.data[string_idx, column_idx] = -1
