@@ -313,6 +313,25 @@ class TabController:
             messagebox.showerror("Export Failed", f"Failed to export tab:\n{str(e)}")
             print(f"Export error: {e}")
 
+    def exportPDF(self):
+        """Export the guitar tab to a PDF file"""
+        try:
+            # Open file dialog to choose save location
+            filename = filedialog.asksaveasfilename(
+                defaultextension=".pdf",
+                filetypes=[("PDF files", "*.pdf"), ("All files", "*.*")],
+                title="Export Guitar Tab as PDF"
+            )
+            
+            # If user didn't cancel the dialog
+            if filename:
+                export.export_to_PDF(self.tab, filename)
+                messagebox.showinfo("Export Successful", f"Tab exported to:\n{filename}")
+                print(f"Tab exported to: {filename}")
+        except Exception as e:
+            messagebox.showerror("Export Failed", f"Failed to export tab:\n{str(e)}")
+            print(f"Export error: {e}")
+
     def transposeTab(self):
         for i in range(self.tab.strings):
             srcTuning = self.tab.tuning 

@@ -88,6 +88,7 @@ class GuitarTab:
         for i in range(len(chord)):
             self.data[i, column_idx] = chord[i]
         return True
+    
     def giveCurrentChord(self):
         """Returns the current 'chord' as a list"""
         chord = []
@@ -112,3 +113,4 @@ class GuitarTab:
                 self.data[string_idx, column_idx] = self.data[string_idx, column_idx] // 10
             else:
                 self.data[string_idx, column_idx] = -1
+

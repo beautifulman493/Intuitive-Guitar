@@ -70,8 +70,14 @@ class UserControls:
         # Add export button
         export_button = tk.Button(controlsPane, text="Export", command=controller.exportTab, 
                                       bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
-        
         export_button.grid(row=0, column=6)
+
+        # Add export to PDF button
+        export_buttonPDF = tk.Button(controlsPane, text="Export to PDF", command=controller.exportPDF, 
+                                      bg="#d3d3d3", fg="black", font=("Helvetica", 12, "bold"))
+        export_buttonPDF.grid(row=1, column=6)
+
+        
 
         #Add save Tab button
         save_button = tk.Button(controlsPane, text="Save", command=controller.saveTab, 
