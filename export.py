@@ -2,6 +2,9 @@ import csv
 import numpy as np
 import presets
 from fpdf import FPDF
+import json
+import os
+
 def formattedPrint(tab):
         for string in range(tab.strings):
             for idx in range(tab.length):
@@ -97,7 +100,6 @@ def exportToASCII(tab, filename, notes_per_line=60, min_positions=50):
         f.write("=" * 70 + "\n")
 
 def saveCSV(tab, filename="SavedFile"):
-    topLine = [tab.strings, tab.capo, tab.tuning] # do I still need to add custom tuning?
     chords_json = json.dumps(presets.user_chords)
     topLine = [
         tab.strings,            # # of strings
@@ -123,7 +125,7 @@ def loadCSV(tab, filename):
         with open(filename, 'r', newline='') as f:
             reader = csv.reader(f, delimiter=' ')
             try:
-                header = next(reader)   #first line
+                header = next(reader)   # first line
             except StopIteration:
                 raise ValueError("Input file is empty")
         
@@ -138,8 +140,7 @@ def loadCSV(tab, filename):
         except ValueError:
             raise ValueError("Header numeric fields (strings or capo) are invalid")
         
-        tab.setTuning(header[2].split('/'))  #"E/A/D/G/B/E" into seperate strings
-        # Parse chords json if present
+        # Parse chords JSON if present
         user_chords = {}
         if len(header) >= 4 and header[3].strip() != "":
             try:
@@ -150,7 +151,7 @@ def loadCSV(tab, filename):
         # load tab the matrix after first line
         tab_data = np.loadtxt(filename, delimiter=' ', dtype=float, skiprows=1)
         
-        # error checks
+        # error cheking
         if tab_data.size == 0:
             raise ValueError("Input file has no tab data")
         
@@ -166,6 +167,8 @@ def loadCSV(tab, filename):
         num_strings = rows
         
         # update tab data
+        tuning_list = header[2].split('/')  #[]"E","A","D","G","B","E"]
+        tab.setTuning(tuning_list)
         tab.strings = num_strings
         tab.capo = capo
         #tab.tuning = tuning
@@ -175,7 +178,12 @@ def loadCSV(tab, filename):
         tab.data = tab_data
         
         print("File loaded successfully")
-        return True
+        return {
+            "num_strings": num_strings,
+            "capo": capo,
+            "tuning": tuning_list,
+            "user_chords": user_chords
+        }
 
     except FileNotFoundError as e:
         print(f"FileNotFoundError: {e}")
