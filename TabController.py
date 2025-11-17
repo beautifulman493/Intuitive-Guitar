@@ -104,6 +104,16 @@ class TabController:
     def keyPressed(self, event): 
         if isinstance(event.widget, tk.Entry): # prevent from typing in entry and typing number in cell at the same time 
             return 
+        ctrl_pressed = (event.state & 0x4) != 0
+        if ctrl_pressed:
+            keysym = event.keysym.lower()
+            if keysym == "z":
+                self.undo()
+                return "break"
+            if keysym == "y":
+                self.redo()
+                return "break"
+            return
         if self.selected_tuning is not None: # if tuning label is selected 
             # Handle typing for tuning labels
             char = event.char
