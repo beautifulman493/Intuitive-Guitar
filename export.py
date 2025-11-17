@@ -97,39 +97,83 @@ def exportToASCII(tab, filename, notes_per_line=60, min_positions=50):
         f.write("=" * 70 + "\n")
 
 def saveCSV(tab, filename="SavedFile"):
+    topLine = [tab.strings, tab.capo, tab.tuning] # do I still need to add custom tuning?
+    chords_json = json.dumps(presets.user_chords)
+    topLine = [
+        tab.strings,            # # of strings
+        tab.capo,               #capo fret
+        "/".join(tab.tuning),             # tuning as a single string (need to expand when loading)
+        chords_json   
+        ] #may need to add custom tuning still :(
+    
+
     with open(filename, 'w', newline='') as csvfile:
         csv_writer = csv.writer(csvfile, delimiter = ' ')
+
+        csv_writer.writerow(topLine)
         csv_writer.writerows(tab.data)
 
 def loadCSV(tab, filename):
-    import os
-
-    #If the file doesn't exist, raise an error
     if not os.path.exists(filename):
-        raise FileNotFoundError(f"Couldn't find file: {filename}")
+        print(f"FileNotFoundError: Couldn't find file: {filename}")
+        return False
     
     try:
+        # read header line
+        with open(filename, 'r', newline='') as f:
+            reader = csv.reader(f, delimiter=' ')
+            try:
+                header = next(reader)   #first line
+            except StopIteration:
+                raise ValueError("Input file is empty")
         
-        tab_data = np.loadtxt(filename, delimiter = ' ', dtype = float)
+        #header basic sanity check
+        if len(header) < 3:
+            raise ValueError("Header line missing required metadata (strings/capo/tuning)")
         
-        #if there is no data, raise an error
+        # parse metadata
+        try:
+            num_strings = int(header[0])
+            capo = int(header[1])
+        except ValueError:
+            raise ValueError("Header numeric fields (strings or capo) are invalid")
+        
+        tab.setTuning(header[2].split('/'))  #"E/A/D/G/B/E" into seperate strings
+        # Parse chords json if present
+        user_chords = {}
+        if len(header) >= 4 and header[3].strip() != "":
+            try:
+                user_chords = json.loads(header[3])
+            except json.JSONDecodeError as e:
+                raise ValueError(f"Header chord JSON is invalid: {e}")
+        
+        # load tab the matrix after first line
+        tab_data = np.loadtxt(filename, delimiter=' ', dtype=float, skiprows=1)
+        
+        # error checks
         if tab_data.size == 0:
-            raise ValueError("Input file is either empty or has invalid data")
-
-        #If there 2 dimensions (rows, and columns) raise an error
-        if len(tab_data.shape) != 2:
-            raise ValueError("Input file doesn't have 2D table")
+            raise ValueError("Input file has no tab data")
         
-        #If there are any characters that aren't numbers raise an error
+        if tab_data.ndim != 2:
+            raise ValueError("Input file doesn't have a 2D numeric table for the tab")
+        
         if np.isnan(tab_data).any():
-            raise ValueError("Input File contains non-numeric values.")
-
+            raise ValueError("Input file contains NaN (non-numeric) values in the tab data")
+        
         rows, cols = tab_data.shape
         
-        #If the csv has valid format for a tab, set the data structure's attributes == input file attributes
-        tab.strings = rows
+        
+        num_strings = rows
+        
+        # update tab data
+        tab.strings = num_strings
+        tab.capo = capo
+        #tab.tuning = tuning
+        presets.user_chords = user_chords
+        
         tab.length = cols
         tab.data = tab_data
+        
         print("File loaded successfully")
         return True
 
