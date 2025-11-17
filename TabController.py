@@ -286,24 +286,64 @@ class TabController:
             print(f"Save error: {e}")
 
     def loadTab(self):
-        """load the guitar tab from a csv file"""
+        """load the guitar tab from the csv file"""
         try:
-            # Open file dialog to choose save location
+            # open file dialog to choose file
             filename = filedialog.askopenfilename(
-            defaultextension=".csv",
-            filetypes=[("Comma Separated Values", "*.csv"), ("All files", "*.*")],
-            title="Open Guitar Tab"
-        )
-            # If user didn't cancel the dialog
+                defaultextension=".csv",
+                filetypes=[("Comma Seperated Values", "*.csv"), ("All files", "*.*")],
+                title="Open Guitar Tab"
+            )
             if filename:
-                export.loadCSV(self.tab, filename)
-                self.tabCanvas.renderTab() 
+                result = export.loadCSV(self.tab, filename)
+
+                if not result:
+                    messagebox.showerror("Load Failed", f"Failed to load tab from:\n{filename}")
+                    print(f"Tab load failed: {filename}")
+                    return
+
+                # is{num_strings, capo, tuning, user_chords}
+                meta = result
+
+                #update string count dropdown
+                self.controls.string_var.set(str(self.tab.strings))
+
+                #update tuning dropdown
+                self.updateTuningDropdown()
+
+                #search for existing tuning preset
+                tuning_list = meta.get("tuning", self.tab.tuning)
+                current_presets = presets.tuning_presets[self.tab.strings]
+
+                preset_name = None
+                for name, notes in current_presets.items():
+                    if notes == tuning_list:
+                        preset_name = name
+                        break
+
+                # for custom tunings
+                if preset_name is None:
+                    current_presets["Custom"] = tuning_list.copy()
+                    preset_name = "Custom"
+
+                #update tuning_var and transpose_var 
+                self.controls.tuning_var.set(preset_name)
+                self.controls.transpose_var.set(preset_name)
+                self.selected_tuning = None  # nothing currently selected
+
+                # update chord combobox 
+                self.controls.chordChoice['values'] = list(presets.user_chords.keys())
+                
+
+                #rerender
+                self.tabCanvas.renderTab()
+                
                 messagebox.showinfo("Load Successful", f"Tab loaded from:\n{filename}")
                 print(f"Tab loaded from: {filename}")
         except Exception as e:
             messagebox.showerror("Load Failed", f"Failed to load tab:\n{str(e)}")
-            print(f"Load error: {e}")        
-
+            print(f"Load error: {e}")
+            
     def exportTab(self):
         """Export the guitar tab to a text file"""
         try:
