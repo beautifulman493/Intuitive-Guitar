@@ -304,7 +304,7 @@ class TabController:
 
                 # is{num_strings, capo, tuning, user_chords}
                 meta = result
-
+                self.changeStringCount(result["num_strings"])
                 #update string count dropdown
                 self.controls.string_var.set(str(self.tab.strings))
 
@@ -333,8 +333,9 @@ class TabController:
 
                 # update chord combobox 
                 self.controls.chordChoice['values'] = list(presets.user_chords.keys())
-                
-
+                 
+                self.changeCapo(result["capo"])
+                self.controls.capo_var.set(str(result["capo"]))
                 #rerender
                 self.tabCanvas.renderTab()
                 

@@ -136,19 +136,21 @@ def loadCSV(tab, filename):
         # parse metadata
         try:
             num_strings = int(header[0])
+            tab.data = tab.createCopy() #doing this to mkae it update data structure to the right number of strings before loading data
             capo = int(header[1])
         except ValueError:
             raise ValueError("Header numeric fields (strings or capo) are invalid")
         
         # Parse chords JSON if present
         user_chords = {}
-        if len(header) >= 4 and header[3].strip() != "":
+        if len(header) >= 4 and header[3].strip() != "": #LOOK INTO THIS MORE!
             try:
                 user_chords = json.loads(header[3])
             except json.JSONDecodeError as e:
                 raise ValueError(f"Header chord JSON is invalid: {e}")
         
         # load tab the matrix after first line
+
         tab_data = np.loadtxt(filename, delimiter=' ', dtype=float, skiprows=1)
         
         # error cheking
@@ -168,8 +170,8 @@ def loadCSV(tab, filename):
         
         # update tab data
         tuning_list = header[2].split('/')  #[]"E","A","D","G","B","E"]
-        tab.setTuning(tuning_list)
         tab.strings = num_strings
+        tab.setTuning(tuning_list)
         tab.capo = capo
         #tab.tuning = tuning
         presets.user_chords = user_chords
