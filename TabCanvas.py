@@ -186,26 +186,10 @@ class TabCanvas:
         self.canvas.itemconfig(f"text&&{cellIndex}", text=fretValue)
 
     def on_mouse_press(self, event):
-        """Start box select or handle cell click"""
-        # Convert canvas coordinates to account for scrolling
+        """Start box select"""
         x = self.canvas.canvasx(event.x)
         y = self.canvas.canvasy(event.y)
-        
-        # Check if clicking on a cell or tuning label
-        items = self.canvas.find_overlapping(x, y, x, y)
-        if items:
-            tags = self.canvas.gettags(items[0])
-            if "cell" in tags:
-                self.cellClick(event)
-                return
-            elif "tuning" in tags:
-                self.tuningLabelClick(event)
-                return
-        
-        # Start box select
         self.box_select_start = (x, y)
-        self.removeSelectedCell()
-        self.removeSelectedTuning()
 
     def on_mouse_drag(self, event):
         """Draw selection box while dragging"""
@@ -231,49 +215,56 @@ class TabCanvas:
         )
 
     def on_mouse_release(self, event):
-        """Complete box select and select all cells in the box"""
+        """Complete box select OR handle single cell click"""
         if self.box_select_start is None:
             return
-        
-        # Convert canvas coordinates
+    
         x = self.canvas.canvasx(event.x)
         y = self.canvas.canvasy(event.y)
-        
         x1, y1 = self.box_select_start
-        
-        # Normalize coordinates (handle dragging in any direction)
-        min_x, max_x = min(x1, x), max(x1, x)
-        min_y, max_y = min(y1, y), max(y1, y)
-        
-        # Find all cells within the selection box
-        selected_cells = []
-        items = self.canvas.find_overlapping(min_x, min_y, max_x, max_y)
-        
-        for item in items:
-            tags = self.canvas.gettags(item)
-            if "cell" in tags and "background" in tags:
-                # Extract string and column from tags
-                for tag in tags:
-                    if "-" in tag and tag[0].isdigit():
-                        parts = tag.split("-")
-                        if len(parts) == 2:
-                            try:
-                                string_idx = int(parts[0])
-                                col_idx = int(parts[1])
-                                selected_cells.append((string_idx, col_idx))
-                            except ValueError:
-                                pass
-        
-        # Remove duplicates and sort
-        selected_cells = sorted(list(set(selected_cells)))
-        
-        # Update the tab's current selection
-        if selected_cells:
-            self.controller.tab.curr = selected_cells
-            # Highlight all selected cells
-            for string_idx, col_idx in selected_cells:
-                cellIndex = f"{string_idx}-{col_idx}"
-                self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")
+    
+        # Check if this was a click or a drag
+        if abs(x - x1) < 5 and abs(y - y1) < 5:
+            # Single click - check what was clicked
+            items = self.canvas.find_overlapping(x, y, x, y)
+            if items:
+                tags = self.canvas.gettags(items[0])
+                if "cell" in tags:
+                    self.cellClick(event)
+                elif "tuning" in tags:
+                    self.tuningLabelClick(event)
+        else:
+            # Box select - select all cells in the box
+            self.removeSelectedCell()
+            self.removeSelectedTuning()
+            
+            min_x, max_x = min(x1, x), max(x1, x)
+            min_y, max_y = min(y1, y), max(y1, y)
+            
+            selected_cells = []
+            items = self.canvas.find_overlapping(min_x, min_y, max_x, max_y)
+            
+            for item in items:
+                tags = self.canvas.gettags(item)
+                if "cell" in tags and "background" in tags:
+                    for tag in tags:
+                        if "-" in tag and tag[0].isdigit():
+                            parts = tag.split("-")
+                            if len(parts) == 2:
+                                try:
+                                    string_idx = int(parts[0])
+                                    col_idx = int(parts[1])
+                                    selected_cells.append((string_idx, col_idx))
+                                except ValueError:
+                                    pass
+            
+            selected_cells = sorted(list(set(selected_cells)))
+            
+            if selected_cells:
+                self.controller.tab.curr = selected_cells
+                for string_idx, col_idx in selected_cells:
+                    cellIndex = f"{string_idx}-{col_idx}"
+                    self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")
         
         # Clean up
         if self.box_select_rect:
