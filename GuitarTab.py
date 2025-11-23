@@ -9,6 +9,7 @@ class GuitarTab:
         # Standard tuning for 6 strings (low to high): E A D G B E
         self.tuning = ['E', 'A', 'D', 'G', 'B', 'E']
         self.capo = 0  # Capo position (0 = no capo)
+        self.extend = 50
 
     def setTuning(self, tuning_list):
         """Set the tuning for all strings"""
@@ -41,6 +42,8 @@ class GuitarTab:
         for (string_idx, column_idx), value in zip(coords, notes):
             while column_idx >= self.length:
                 self.doubleLength()
+            if column_idx + self.extend >= self.length:
+                self.extendLength(self.extend)
             self.data[string_idx, column_idx] = value
 
     def removeCurrNote(self):
@@ -54,6 +57,14 @@ class GuitarTab:
     def __str__(self):
         return str(self.data)
     
+    def extendLength(self, extraLength):
+        new_length = self.length + extraLength
+        new_data = np.zeros((self.strings, new_length)) - 1
+        new_data[:, :self.length]
+
+        self.data = new_data
+        self.length = new_length
+
     def doubleLength(self):
         new_length = self.length * 2
         new_data = np.zeros((self.strings, new_length)) - 1  
