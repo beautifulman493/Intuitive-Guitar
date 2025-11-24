@@ -53,12 +53,12 @@ symbol_display = {
                             105: "~"
                         }
 symbols = [
-            ("Bend (b)", "b", 100),
-            ("Hammer (h)", "h", 101),
-            ("Pull-off (p)", "p", 102),
-            ("Slide Up (/)", "/", 103),
-            ("Slide Down (\\)", "\\", 104),
-            ("Vibrato (~)", "~", 105)
+            ("b", 100),
+            ("h", 101),
+            ("p", 102),
+            ("/", 103),
+            ("\\", 104),
+            ("~", 105)
         ]
 scale = 1.0
 reference_screen_height = 1080
@@ -67,7 +67,9 @@ ui_size = {
       "cell_size_y": 30,
       "segment_spacing": 40,
       "cell_font_size": 10,
-      "tuning_label_font_size": 12
+      "tuning_label_font_size": 12,
+      "button_font_size": 12,
+      "symbol_font": 11
 }
 
 def set_scale(screen_height):

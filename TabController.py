@@ -6,6 +6,7 @@ import presets
 from TabCanvas import TabCanvas
 from UserControls import UserControls
 import ctypes
+
 class TabController:
     def __init__(self):
         ctypes.windll.shcore.SetProcessDpiAwareness(1) # avoids windows scaling issue 
@@ -22,8 +23,9 @@ class TabController:
         self.tab = GuitarTab()
         self.selected_tuning = None  # Track the currently selected tuning label
 
-        self.tabCanvas = TabCanvas(self.root, self) # contains logic 
         self.controls = UserControls(self.root, self)
+        self.tabCanvas = TabCanvas(self.root, self) 
+        
 
         #Add undo/redo stacks
         self.stackUndo = []
@@ -42,7 +44,7 @@ class TabController:
         self.root.bind("<Key>", self.keyPressed)
         self.root.bind("<Button-1>", lambda e: e.widget.focus_set()) 
         # self.tabCanvas.renderTab() 
-
+        
     def changeCapo(self, value):
         """Change the capo position"""
         self.updateStack()
@@ -65,16 +67,16 @@ class TabController:
     def updateTuningDropdown(self):
         """Update the tuning dropdown options based on current string count"""
         # Get the menu from the OptionMenu
-        tuningMenu = self.controls.tuning_dropdown["menu"]
+        tuningMenu = self.controls.tuning_modal.tuning_dropdown["menu"]
         tuningMenu.delete(0, "end")
-        transposeMenu = self.controls.transposeChoice["menu"]
+        transposeMenu = self.controls.tuning_modal.transposeChoice["menu"]
         transposeMenu.delete(0, "end")
         
         # Add new options based on current string count
         current_presets = presets.tuning_presets[self.tab.strings]
         for preset in current_presets.keys():
-            tuningMenu.add_command(label=preset, command=lambda value=preset: self.controls.tuning_var.set(value) or self.changeTuningPreset(value))
-            transposeMenu.add_command(label=preset, command=lambda value=preset: self.controls.transpose_var.set(value))
+            tuningMenu.add_command(label=preset, command=lambda value=preset: self.controls.tuning_modal.tuning_var.set(value) or self.changeTuningPreset(value))
+            transposeMenu.add_command(label=preset, command=lambda value=preset: self.controls.tuning_modal.transpose_var.set(value))
 
     def changeStringCount(self, value):
         """Change the number of strings in the tab"""
@@ -92,8 +94,8 @@ class TabController:
         current_presets = presets.tuning_presets[new_string_count]
         first_preset = list(current_presets.keys())[0]  # Get first preset 
         self.tab.tuning = current_presets[first_preset]
-        self.controls.tuning_var.set(first_preset)
-        self.controls.transpose_var.set(first_preset)
+        self.controls.tuning_modal.tuning_var.set(first_preset)
+        self.controls.tuning_modal.transpose_var.set(first_preset)
         
         # Update tuning dropdown options
         self.updateTuningDropdown()
@@ -120,11 +122,14 @@ class TabController:
             if char.isalpha() or char == '#':
                 current_tuning = self.tab.getTuning(self.selected_tuning)
                 # Allow building up tuning string (e.g., "C" then "#" for "C#")
-                if len(current_tuning) < 3:  # Limit to reasonable length
+                if len(current_tuning) < 2:  # Limit to reasonable length
+                    # ignore invalid notes eg: AB, E#, Q
+                    if (current_tuning + char.upper() not in presets.notesReference):
+                        return
                     self.updateStack()
                     new_tuning = current_tuning + char.upper()
                     self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
-                    self.controls.tuning_var.set("Custom")
+                    self.controls.tuning_modal.tuning_var.set("Custom")
                     presets.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                     self.tabCanvas.renderTab()
             elif event.keysym == "BackSpace":
@@ -133,13 +138,13 @@ class TabController:
                     self.updateStack()
                     new_tuning = current_tuning[:-1]
                     self.tab.tuning[-(self.selected_tuning + 1)] = new_tuning
-                    self.controls.tuning_var.set("Custom")
+                    self.controls.tuning_modal.tuning_var.set("Custom")
                     presets.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                     self.tabCanvas.renderTab()
             elif event.keysym == "Delete":
                 self.updateStack()
                 self.tab.tuning[-(self.selected_tuning + 1)] = ""
-                self.controls.tuning_var.set("Custom")
+                self.controls.tuning_modal.tuning_var.set("Custom")
                 presets.tuning_presets[self.tab.strings]["Custom"] = self.tab.tuning.copy() # save tuning under custom 
                 self.tabCanvas.renderTab()
             
@@ -306,7 +311,7 @@ class TabController:
                 meta = result
                 self.changeStringCount(result["num_strings"])
                 #update string count dropdown
-                self.controls.string_var.set(str(self.tab.strings))
+                self.controls.tuning_modal.string_var.set(str(self.tab.strings))
 
                 #update tuning dropdown
                 self.updateTuningDropdown()
@@ -327,15 +332,15 @@ class TabController:
                     preset_name = "Custom"
 
                 #update tuning_var and transpose_var 
-                self.controls.tuning_var.set(preset_name)
-                self.controls.transpose_var.set(preset_name)
+                self.controls.tuning_modal.tuning_var.set(preset_name)
+                self.controls.tuning_modal.transpose_var.set(preset_name)
                 self.selected_tuning = None  # nothing currently selected
 
                 # update chord combobox 
                 self.controls.chordChoice['values'] = list(presets.user_chords.keys())
                  
                 self.changeCapo(result["capo"])
-                self.controls.capo_var.set(str(result["capo"]))
+                self.controls.tuning_modal.capo_var.set(str(result["capo"]))
                 #rerender
                 self.tabCanvas.renderTab()
                 
@@ -394,22 +399,26 @@ class TabController:
         self.controls.tuning_var.set(self.controls.transpose_var.get())
         self.changeTuningPreset(self.controls.transpose_var.get()) # this will also re-render 
     def saveChord(self):
-        if self.controls.chordName.get() == "":
+        modal = self.controls.new_chord_modal
+        if modal.chordName.get() == "":
             messagebox.showwarning("Error", "No name was selected for the chord.")
             return
-        if self.controls.chordName.get() in presets.user_chords:
+        if modal.chordName.get() in presets.user_chords:
             messagebox.showwarning("Error", "Chord name already in use.")
             return
         if len(self.tab.getCurrCoords()) != 1:
+            modal.hide()
             messagebox.showwarning("Error", "Select a single cell before saving a chord.")
             return
         chord = self.tab.giveCurrentChord() 
         if not chord:
+            modal.hide()
             messagebox.showwarning("Error", "No chord was selected. Make sure a cell is selected on a line with a chord.")
             return
-        presets.user_chords[self.controls.chordName.get()] = chord
+        presets.user_chords[modal.chordName.get()] = chord
         self.controls.chordChoice['values'] = list(presets.user_chords.keys())
-        self.controls.chordChoice.set(self.controls.chordName.get())
+        self.controls.chordChoice.set(modal.chordName.get())
+        modal.hide()
         self.tabCanvas.renderTab() 
     def insertChord(self):
         if self.controls.chordChoice.get() == "":

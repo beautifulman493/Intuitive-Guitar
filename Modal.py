@@ -1,0 +1,23 @@
+import tkinter as tk 
+import presets
+
+class Modal(tk.Toplevel):
+    def __init__(self, root, title):
+        super().__init__(root) # initialize the modal TopLevel
+
+        self.hide() # hidden by default 
+        self.title(title)
+        # make x do same as button 
+        self.protocol("WM_DELETE_WINDOW", self.hide) 
+
+        self.resizable(False, False)
+
+    def show(self):
+        self.deiconify()
+        self.transient(self.master)
+        self.grab_set()
+        self.wait_window(self)
+    def hide(self):
+        self.withdraw()
+        self.grab_release()
+
