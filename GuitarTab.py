@@ -9,7 +9,7 @@ class GuitarTab:
         # Standard tuning for 6 strings (low to high): E A D G B E
         self.tuning = ['E', 'A', 'D', 'G', 'B', 'E']
         self.capo = 0  # Capo position (0 = no capo)
-        self.extend = 50
+        self.EXTEND = 50
 
     def setTuning(self, tuning_list):
         """Set the tuning for all strings"""
@@ -31,8 +31,9 @@ class GuitarTab:
     def addNote(self, note):
         """Adds note at current coordinates"""
         coords = self.getCurrCoords()
+        numExtends = 0
         if not coords:
-            return
+            return -1
         if isinstance(note, (list, tuple, np.ndarray)):
             if len(note) != len(coords):
                 raise ValueError("Length of note list must match number of selected cells")
@@ -42,9 +43,11 @@ class GuitarTab:
         for (string_idx, column_idx), value in zip(coords, notes):
             while column_idx >= self.length:
                 self.doubleLength()
-            if column_idx + self.extend >= self.length:
-                self.extendLength(self.extend)
+            if column_idx + self.EXTEND >= self.length:
+                self.extendLength(self.EXTEND)
+                numExtends += 1
             self.data[string_idx, column_idx] = value
+        return numExtends
 
     def removeCurrNote(self):
         coords = self.getCurrCoords()
@@ -75,9 +78,8 @@ class GuitarTab:
 
     def transposeString(self, string, distance):
         for i in range(self.length):
-            # ignore empty notes and symbols 
-            if (self.data[string, i] < 100 and self.data[string, i] != -1):
-                self.data[string, i] -= distance 
+            if (self.data[string, i] != -1):
+                self.data[string, i] += -distance 
             if (self.data[string, i] < -1): # fix any notes that were transposed under -1 
                 self.data[string, i] = -1
 

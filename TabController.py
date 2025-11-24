@@ -191,7 +191,11 @@ class TabController:
         
         coords = self.tab.getCurrCoords()
         self.updateStack()
-        self.tab.addNote(symbol_code)
+        numExtends = self.tab.addNote(symbol_code)
+        # If tab was extended, full rerender
+        if numExtends > 0:
+            self.tabCanvas.renderTab()
+            return
         # Update only the changed cells instead of full rerender
         for string_idx, col_idx in coords:
             self.tabCanvas.updateCell(string_idx, col_idx)
@@ -221,7 +225,11 @@ class TabController:
 
         self.updateStack()
         #Add new number to the data structure and re-render the tab.
-        self.tab.addNote(new_values)
+        numExtends = self.tab.addNote(new_values)
+        # If tab was extended, full rerender
+        if numExtends > 0:
+            self.tabCanvas.renderTab()
+            return
         # Update only the changed cells instead of full rerender
         for string_idx, col_idx in coords:
             self.tabCanvas.updateCell(string_idx, col_idx)
