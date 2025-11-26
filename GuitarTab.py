@@ -99,6 +99,8 @@ class GuitarTab:
         column_idx = coords[0][1]
         while column_idx >= self.length:
             self.doubleLength()
+        if column_idx + self.EXTEND >= self.length:
+            self.extendLength(self.EXTEND)
         for i in range(len(chord)):
             self.data[i, column_idx] = chord[i]
         return True
