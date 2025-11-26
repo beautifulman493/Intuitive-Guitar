@@ -9,8 +9,12 @@ import ctypes
 
 class TabController:
     def __init__(self):
-        ctypes.windll.shcore.SetProcessDpiAwareness(1) # avoids windows scaling issue 
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1) # avoids windows scaling issue 
+        except: 
+            pass
         self.root = tk.Tk()
+        self.root.title("Guitar Tab Creator")
         self.screen_height = self.root.winfo_screenheight()
         presets.set_scale(self.screen_height) # set scaling so widgets are correct size for resolution 
         screen_width = self.root.winfo_screenwidth()

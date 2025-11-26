@@ -69,7 +69,25 @@ ui_size = {
       "cell_font_size": 10,
       "tuning_label_font_size": 12,
       "button_font_size": 12,
-      "symbol_font": 11
+      "symbol_font": 11,
+      "undo_redo_icon": 35,
+      "help_icon": 48,
+      "symbol_button": 28,
+      "canvas_frame_border": 3
+}
+colors = {
+      "button_grey": "#878787",
+      "dark_grey": "#595959",
+      "select": "#87CEEB",
+      "cell": "#585959"
+}
+padding = {
+      "symbol_frame": 5,
+      "symbol": 3,
+      "canvas_frame": 5,
+      "insert_chord": 10,
+      "end_widget": 20,
+      "undo_redo": 10
 }
 
 def set_scale(screen_height):

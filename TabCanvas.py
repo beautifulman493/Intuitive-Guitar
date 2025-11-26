@@ -12,9 +12,10 @@ class TabCanvas:
     def __init__(self, root, controller: 'TabController'):
 
         self.controller = controller
-        canvasFrame = tk.Frame(root)
+        canvasFrame = tk.Frame(root, borderwidth=presets.ui_size["canvas_frame_border"], 
+                               relief="sunken", pady=presets.padding["canvas_frame"])
         canvasFrame.pack(fill=tk.BOTH, expand="True")
-        self.canvas = tk.Canvas(canvasFrame,  bg="white")
+        self.canvas = tk.Canvas(canvasFrame)
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.renderedSegments = set()
         self.cellsPerSegment = 1
@@ -52,6 +53,7 @@ class TabCanvas:
         it to run with 50 million lines with no issues."""
 
         uiSize = presets.ui_size # shorthand 
+        colors = presets.colors
         tab = self.controller.tab
         selected_cells = self.controller.tab.curr
         selected_tuning = self.controller.selected_tuning 
@@ -63,8 +65,8 @@ class TabCanvas:
             self.renderedSegments = set()
             self.canvas.delete("all")
         self.cellsPerSegment = newCellsPerSegment # keep up to date 
-
-        wrappingSpacing = uiSize["cell_size_y"] * tab.strings + uiSize["segment_spacing"] 
+        segmentSize = uiSize["cell_size_y"] * tab.strings
+        wrappingSpacing = segmentSize + uiSize["segment_spacing"] 
         tuningLabelWidth = uiSize["cell_size_x"]  # Width for tuning labels
 
         numSegments = math.ceil(tab.length / self.cellsPerSegment) 
@@ -98,7 +100,7 @@ class TabCanvas:
         # Display capo information if capo is set
         capo_offset = 0
         if tab.capo > 0:
-            capo_offset = 20
+            capo_offset = 30
             
         for tabSegment in toRender:
             # Draw capo indicator if capo is set
@@ -116,6 +118,12 @@ class TabCanvas:
                 cellsInCurrLine = self.cellsPerSegment
             else: 
                 cellsInCurrLine = cellsLeftInFullTab
+
+            # draw box for tuning labels 
+            segmentY1 = (tabSegment * wrappingSpacing) + capo_offset
+            segmentY2 = segmentY1 + (uiSize["cell_size_y"] * tab.strings)
+            labelBackground = self.canvas.create_rectangle(0,segmentY1,uiSize["cell_size_x"],segmentY2,fill=colors["button_grey"])
+            
             for string in range(tab.strings):
                 # Draw tuning label for each string (clickable)
                 tuning_note = tab.getTuning(string)
@@ -123,9 +131,9 @@ class TabCanvas:
                 
                 # Choose color based on selection
                 if selected_tuning == string:
-                    label_color = "red"
+                    label_color = colors["select"]
                 else:
-                    label_color = "blue"
+                    label_color = "white"
                     
                 tuning_label = self.canvas.create_text(tuningLabelWidth/2, currY1 + uiSize["cell_size_y"]/2, 
                                     text=tuning_note, fill=label_color, 
@@ -142,10 +150,10 @@ class TabCanvas:
                     textTag = ("cell", "text", f"{string}-{actualCell}", f"segment-{tabSegment}")
                     if (string, actualCell) in selected_cells: # if currently selected cell
                         self.canvas.create_rectangle(currX1, currY1, currX1+uiSize["cell_size_x"], 
-                                                     currY1+uiSize["cell_size_y"], fill="#87CEEB", tags=cellTag)
+                                                     currY1+uiSize["cell_size_y"], fill=colors["select"], tags=cellTag)
                     else:
                         self.canvas.create_rectangle(currX1, currY1, currX1+uiSize["cell_size_x"], 
-                                                     currY1+uiSize["cell_size_y"], fill="#585959", tags=cellTag)
+                                                     currY1+uiSize["cell_size_y"], fill=colors["cell"], tags=cellTag)
                     fretValue = tab.getNote(string,actualCell)
                     if fretValue == -1: # if fret is empty, then display as empty (not as -1)
                         fretValue = ""
@@ -227,10 +235,10 @@ class TabCanvas:
         if abs(x - x1) < 5 and abs(y - y1) < 5:
             # Single click - check what was clicked
             items = self.canvas.find_overlapping(x, y, x, y)
-            if items:
-                tags = self.canvas.gettags(items[0])
+            for i in items:
+                tags = self.canvas.gettags(i)
                 if "cell" in tags:
-                    self.cellClick(event)
+                    self.cellClick(event, tags)
                 elif "tuning" in tags:
                     self.tuningLabelClick(event)
         else:
@@ -243,7 +251,6 @@ class TabCanvas:
             
             selected_cells = []
             items = self.canvas.find_overlapping(min_x, min_y, max_x, max_y)
-            
             for item in items:
                 tags = self.canvas.gettags(item)
                 if "cell" in tags and "background" in tags:
@@ -287,15 +294,14 @@ class TabCanvas:
             
             # Select the tuning label
             self.controller.selected_tuning = string_index
-            self.canvas.itemconfig(f"tuning&&{string_index}", fill="red")
+            self.canvas.itemconfig(f"tuning&&{string_index}", fill=presets.colors["select"])
 
-    def cellClick(self, event):
-        stringIndex, lineIndex = map(int, self.returnTags(event)[2].split("-")) # map(int) makes them all ints instead of strings
+    def cellClick(self, event, tags):
+        cellIndex = tags[2]
+        stringIndex, lineIndex = map(int, cellIndex.split("-")) 
         self.removeSelectedCell() 
         self.removeSelectedTuning()
-        # Select the new cell
-        cellIndex = self.returnTags(event)[2]
-        self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB")  # Light blue color 
+        self.canvas.itemconfig(f"background&&{cellIndex}", fill="#87CEEB") 
         self.controller.tab.curr = [(stringIndex, lineIndex)]
     
     def removeSelectedCell(self):
@@ -307,11 +313,11 @@ class TabCanvas:
             
     def removeSelectedTuning(self):
         if self.controller.selected_tuning is not None:
-            self.canvas.itemconfig(f"tuning&&{self.controller.selected_tuning}", fill="blue")
+            self.canvas.itemconfig(f"tuning&&{self.controller.selected_tuning}", fill="white")
             self.controller.selected_tuning = None 
 
     def returnTags(self, event):
-        id = event.widget.find_withtag("current")
+        id = event.widget.find_withtag("current") # return widget mouse is currently over 
         return event.widget.gettags(id)
     
     def cellHoverEnter(self, event):
