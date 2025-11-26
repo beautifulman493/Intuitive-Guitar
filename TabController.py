@@ -125,6 +125,9 @@ class TabController:
             if keysym == "v":
                 self.paste()
                 return "break"
+            if keysym == "d":
+                self.deselectCell()
+                return "break"
             return
         if self.selected_tuning is not None: # if tuning label is selected 
             # Handle typing for tuning labels
