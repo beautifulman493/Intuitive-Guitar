@@ -36,9 +36,9 @@ class UserControls:
         editOptions = tk.Menu(menubar, tearoff=0) 
         editOptions.add_command(label="Undo          Ctrl+Z", command=controller.undo)
         editOptions.add_command(label="Redo          Ctrl+Y", command=controller.redo)
-        editOptions.add_command(label="Copy          Ctrl+C", command=lambda:print("COPY PLACEHOLDER"))
+        editOptions.add_command(label="Copy          Ctrl+C", command=controller.copy)
         editOptions.add_command(label="Cut             Ctrl+X", command=lambda:print("CUT PLACEHOLDER"))
-        editOptions.add_command(label="Paste          Ctrl+V", command=lambda:print("PASTE PLACEHOLDER"))
+        editOptions.add_command(label="Paste          Ctrl+V", command=controller.paste)
         editOptions.add_command(label="Deselect     Ctrl+D", command=controller.deselectCell)
         editOptions.add_command(label="Delete         Del", command=controller.deleteCell)
 

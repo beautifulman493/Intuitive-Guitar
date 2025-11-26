@@ -119,6 +119,12 @@ class TabController:
             if keysym == "y":
                 self.redo()
                 return "break"
+            if keysym == "c":
+                self.copy()
+                return "break"
+            if keysym == "v":
+                self.paste()
+                return "break"
             return
         if self.selected_tuning is not None: # if tuning label is selected 
             # Handle typing for tuning labels
@@ -445,6 +451,85 @@ class TabController:
             messagebox.showwarning("Error", "Chord insertion failed. Select a single target column.")
             return
         self.tabCanvas.renderTab() 
+
+    def copy(self):
+        coords = self.tab.getCurrCoords()
+
+        if not coords:
+            print("Nothing selected")
+            return
+
+        # ---- SINGLE CELL COPY ----
+        if len(coords) == 1:
+            string, col = coords[0]
+            note = self.tab.getNote(string, col)
+
+            if note == -1:
+                print("Empty cell, can't copy")
+                return
+
+            self.clipboard = {
+                "type": "single",
+                "data": note
+            }
+
+            print("Single note copied")
+            return
+
+        # ---- BOX COPY ----
+        strings = [s for s, c in coords]
+        cols = [c for s, c in coords]
+
+        min_string = min(strings)
+        max_string = max(strings)
+        min_col = min(cols)
+        max_col = max(cols)
+
+        block = []
+
+        for s in range(min_string, max_string + 1):
+            row = []
+            for c in range(min_col, max_col + 1):
+                row.append(self.tab.getNote(s, c))
+            block.append(row)
+
+        self.clipboard = {
+            "type": "block",
+            "data": block
+        }
+
+        print("Block copied")
+    
+    def paste(self):
+        if not hasattr(self, "clipboard") or not self.clipboard:
+            print("Clipboard empty")
+            return
+
+        coords = self.tab.getCurrCoords()
+        if not coords:
+            print("No paste location selected")
+            return
+
+        start_string, start_col = coords[0]
+        self.updateStack()
+
+        if self.clipboard["type"] == "single":
+            self.tab.data[start_string, start_col] = self.clipboard["data"]
+            self.tabCanvas.updateCell(start_string, start_col)
+
+        elif self.clipboard["type"] == "block":
+            block = self.clipboard["data"]
+
+            for row_offset, row in enumerate(block):
+                for col_offset, value in enumerate(row):
+                    target_string = start_string + row_offset
+                    target_col = start_col + col_offset
+
+                    if target_string < self.tab.strings and target_col < self.tab.length:
+                        self.tab.data[target_string, target_col] = value
+
+            self.tabCanvas.renderTab()
+
 
 if __name__ == "__main__": # replacement for main (it used to be a separate file)
     app = TabController()
