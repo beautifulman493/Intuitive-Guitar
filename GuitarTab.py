@@ -63,7 +63,7 @@ class GuitarTab:
     def extendLength(self, extraLength):
         new_length = self.length + extraLength
         new_data = np.zeros((self.strings, new_length)) - 1
-        new_data[:, :self.length]
+        new_data[:, :self.length] = self.data
 
         self.data = new_data
         self.length = new_length

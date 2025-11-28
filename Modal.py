@@ -13,6 +13,10 @@ class Modal(tk.Toplevel):
         self.resizable(False, False)
 
     def show(self):
+        x = self.master.winfo_x() + presets.ui_size["modal_offset"]
+        y = self.master.winfo_y() + presets.ui_size["modal_offset"]
+        self.geometry(f"+{x}+{y}")
+
         self.deiconify()
         self.transient(self.master)
         self.grab_set()

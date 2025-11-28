@@ -15,6 +15,10 @@ class TabCanvas:
         canvasFrame = tk.Frame(root, borderwidth=presets.ui_size["canvas_frame_border"], 
                                relief="sunken", pady=presets.padding["canvas_frame"])
         canvasFrame.pack(fill=tk.BOTH, expand="True")
+
+        self.capoIndicator = tk.Label(canvasFrame, text="test",
+                                      font=("Helvetica", presets.ui_size["capo_indicator"], "bold"))
+
         self.canvas = tk.Canvas(canvasFrame)
         self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         self.renderedSegments = set()
@@ -96,21 +100,8 @@ class TabCanvas:
 
         for i in toRemove:
             self.canvas.delete(f"segment-{i}")
-        
-        # Display capo information if capo is set
-        capo_offset = 0
-        if tab.capo > 0:
-            capo_offset = 30
             
         for tabSegment in toRender:
-            # Draw capo indicator if capo is set
-            if tab.capo > 0:
-                capo_y = tabSegment * wrappingSpacing
-                self.canvas.create_text(tuningLabelWidth + 100, capo_y + 10, 
-                                      text=f"Capo {tab.capo}", 
-                                      fill="red", 
-                                      font=("Helvetica", uiSize["tuning_label_font_size"], "bold"),
-                                      tags=("capo", f"segment-{tabSegment}"))
             
             cellsInCurrLine = 0
             cellsLeftInFullTab = tab.length - (tabSegment*self.cellsPerSegment)
@@ -120,14 +111,14 @@ class TabCanvas:
                 cellsInCurrLine = cellsLeftInFullTab
 
             # draw box for tuning labels 
-            segmentY1 = (tabSegment * wrappingSpacing) + capo_offset
+            segmentY1 = (tabSegment * wrappingSpacing) 
             segmentY2 = segmentY1 + (uiSize["cell_size_y"] * tab.strings)
             labelBackground = self.canvas.create_rectangle(0,segmentY1,uiSize["cell_size_x"],segmentY2,fill=colors["button_grey"])
             
             for string in range(tab.strings):
                 # Draw tuning label for each string (clickable)
                 tuning_note = tab.getTuning(string)
-                currY1 = (string*uiSize["cell_size_y"] + tabSegment * wrappingSpacing) + capo_offset
+                currY1 = (string*uiSize["cell_size_y"] + tabSegment * wrappingSpacing) 
                 
                 # Choose color based on selection
                 if selected_tuning == string:
@@ -143,7 +134,7 @@ class TabCanvas:
                 for cell in range(cellsInCurrLine):
                     actualCell = cell+tabSegment*self.cellsPerSegment
                     currX1 = tuningLabelWidth + (cell*uiSize["cell_size_x"])
-                    currY1 = (string*uiSize["cell_size_y"] + tabSegment * wrappingSpacing) + capo_offset
+                    currY1 = (string*uiSize["cell_size_y"] + tabSegment * wrappingSpacing) 
 
                     # separate tags are needed so you can change the color of only the background 
                     cellTag = ("cell", "background", f"{string}-{actualCell}", f"segment-{tabSegment}")

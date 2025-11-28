@@ -18,8 +18,8 @@ class TabController:
         self.screen_height = self.root.winfo_screenheight()
         presets.set_scale(self.screen_height) # set scaling so widgets are correct size for resolution 
         screen_width = self.root.winfo_screenwidth()
-        starting_width = int(.6*1.4*self.screen_height)
-        starting_height = int(.58*self.screen_height)
+        starting_width = int(.66*1.4*self.screen_height)
+        starting_height = int(.6*self.screen_height)
         starting_x = int((.5*screen_width)-(.5*starting_width))
         starting_y = int((.5*self.screen_height)-(.5*starting_height))
         self.root.geometry(f"{starting_width}x{starting_height}+{starting_x}+{starting_y}")
@@ -51,10 +51,12 @@ class TabController:
         
     def changeCapo(self, value):
         """Change the capo position"""
-        self.updateStack()
         self.tab.capo = int(value)
-        self.tabCanvas.renderTab() 
-        print(f"Capo set to fret {value}")
+        if self.tab.capo != 0: # if capo set
+            self.tabCanvas.capoIndicator.configure(text=f"Capo at fret {self.tab.capo}")
+            self.tabCanvas.capoIndicator.pack(before=self.tabCanvas.canvas)
+        else:
+            self.tabCanvas.capoIndicator.pack_forget()
 
     def changeTuningPreset(self, preset_name):
         """Change tuning based on preset selection"""
@@ -258,7 +260,6 @@ class TabController:
         # Update only the changed cells instead of full rerender
         for string_idx, col_idx in coords:
             self.tabCanvas.updateCell(string_idx, col_idx)
-        print("Content deleted")
     
     def undo(self):
         """Undoes previous input"""
@@ -267,7 +268,6 @@ class TabController:
             self.tab = self.stackUndo.pop()
             self.tab.curr = []
             self.tabCanvas.renderTab()
-            print("undo")
     
     def redo(self):
         """Redoes last undo"""
@@ -276,7 +276,6 @@ class TabController:
             self.tab = self.stackRedo.pop()
             self.tab.curr = []
             self.tabCanvas.renderTab()
-            print("redo")
     
     def updateStack(self): 
         """Resets redo stack and adds to undo stack. Storing the whole array is technically inefficient,
@@ -306,10 +305,8 @@ class TabController:
             if filename:
                 export.saveCSV(self.tab, filename)
                 messagebox.showinfo("Save Successful", f"Tab saved to:\n{filename}")
-                print(f"Tab saved to: {filename}")
         except Exception as e:
             messagebox.showerror("Save Failed", f"Failed to save tab:\n{str(e)}")
-            print(f"Save error: {e}")
 
     def loadTab(self):
         """load the guitar tab from the csv file"""
@@ -325,7 +322,6 @@ class TabController:
 
                 if not result:
                     messagebox.showerror("Load Failed", f"Failed to load tab from:\n{filename}")
-                    print(f"Tab load failed: {filename}")
                     return
 
                 # is{num_strings, capo, tuning, user_chords}
@@ -366,10 +362,8 @@ class TabController:
                 self.tabCanvas.renderTab()
                 
                 messagebox.showinfo("Load Successful", f"Tab loaded from:\n{filename}")
-                print(f"Tab loaded from: {filename}")
         except Exception as e:
             messagebox.showerror("Load Failed", f"Failed to load tab:\n{str(e)}")
-            print(f"Load error: {e}")
             
     def exportTab(self):
         """Export the guitar tab to a text file"""
@@ -385,10 +379,8 @@ class TabController:
             if filename:
                 export.exportToASCII(self.tab, filename)
                 messagebox.showinfo("Export Successful", f"Tab exported to:\n{filename}")
-                print(f"Tab exported to: {filename}")
         except Exception as e:
             messagebox.showerror("Export Failed", f"Failed to export tab:\n{str(e)}")
-            print(f"Export error: {e}")
 
     def exportPDF(self):
         """Export the guitar tab to a PDF file"""
@@ -404,21 +396,19 @@ class TabController:
             if filename:
                 export.export_to_PDF(self.tab, filename)
                 messagebox.showinfo("Export Successful", f"Tab exported to:\n{filename}")
-                print(f"Tab exported to: {filename}")
         except Exception as e:
             messagebox.showerror("Export Failed", f"Failed to export tab:\n{str(e)}")
-            print(f"Export error: {e}")
 
     def transposeTab(self):
         for i in range(self.tab.strings):
             srcTuning = self.tab.tuning 
-            targetTuning = presets.tuning_presets[self.tab.strings][self.controls.transpose_var.get()] 
+            targetTuning = presets.tuning_presets[self.tab.strings][self.controls.tuning_modal.transpose_var.get()] 
             currSrcNote = srcTuning[-(i + 1)]
             currTargetNote = targetTuning[-(i + 1)]
             transposeDistance = presets.findTransposeDistance(currSrcNote, currTargetNote)
             self.tab.transposeString(i, transposeDistance)
-        self.controls.tuning_var.set(self.controls.transpose_var.get())
-        self.changeTuningPreset(self.controls.transpose_var.get()) # this will also re-render 
+        self.controls.tuning_modal.tuning_var.set(self.controls.tuning_modal.transpose_var.get())
+        self.changeTuningPreset(self.controls.tuning_modal.transpose_var.get()) # this will also re-render 
     def saveChord(self):
         modal = self.controls.new_chord_modal
         if modal.chordName.get() == "":
@@ -427,15 +417,8 @@ class TabController:
         if modal.chordName.get() in presets.user_chords:
             messagebox.showwarning("Error", "Chord name already in use.")
             return
-        if len(self.tab.getCurrCoords()) != 1:
-            modal.hide()
-            messagebox.showwarning("Error", "Select a single cell before saving a chord.")
-            return
+        
         chord = self.tab.giveCurrentChord() 
-        if not chord:
-            modal.hide()
-            messagebox.showwarning("Error", "No chord was selected. Make sure a cell is selected on a line with a chord.")
-            return
         presets.user_chords[modal.chordName.get()] = chord
         self.controls.chordChoice['values'] = list(presets.user_chords.keys())
         self.controls.chordChoice.set(modal.chordName.get())
@@ -459,7 +442,6 @@ class TabController:
         coords = self.tab.getCurrCoords()
 
         if not coords:
-            print("Nothing selected")
             return
 
         # ---- SINGLE CELL COPY ----
@@ -468,7 +450,7 @@ class TabController:
             note = self.tab.getNote(string, col)
 
             if note == -1:
-                print("Empty cell, can't copy")
+                # Empty cell, can't copy
                 return
 
             self.clipboard = {
@@ -476,7 +458,6 @@ class TabController:
                 "data": note
             }
 
-            print("Single note copied")
             return
 
         # ---- BOX COPY ----
@@ -500,17 +481,15 @@ class TabController:
             "type": "block",
             "data": block
         }
-
-        print("Block copied")
     
     def paste(self):
         if not hasattr(self, "clipboard") or not self.clipboard:
-            print("Clipboard empty")
+            # Clipboard empty
             return
 
         coords = self.tab.getCurrCoords()
         if not coords:
-            print("No paste location selected")
+            # No paste location selected
             return
 
         start_string, start_col = coords[0]
@@ -532,7 +511,6 @@ class TabController:
                         self.tab.data[target_string, target_col] = value
 
             self.tabCanvas.renderTab()
-
 
 if __name__ == "__main__": # replacement for main (it used to be a separate file)
     app = TabController()
