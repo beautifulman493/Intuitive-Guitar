@@ -15,6 +15,7 @@ class TabController:
             pass
         self.root = tk.Tk()
         self.root.title("Guitar Tab Creator")
+        self.root.iconbitmap("images/appIcon.ico")
         self.screen_height = self.root.winfo_screenheight()
         presets.set_scale(self.screen_height) # set scaling so widgets are correct size for resolution 
         screen_width = self.root.winfo_screenwidth()
@@ -34,16 +35,6 @@ class TabController:
         #Add undo/redo stacks
         self.stackUndo = []
         self.stackRedo = []
-
-        # this part is for testing purposes (you are free to delete if no longer necessary)
-        self.tab.curr = [(5, 3)]
-        self.tab.addNote(3)
-        self.tab.curr = [(4, 3)]
-        self.tab.addNote(5)
-        self.tab.curr = [(3, 3)]
-        self.tab.addNote(5)
-
-        self.tab.curr = [(3,3),(3,4),(3,5),(4,3),(4,4),(4,5),(5,3),(5,4),(5,5)]
 
         self.root.bind("<Key>", self.keyPressed)
         self.root.bind("<Button-1>", lambda e: e.widget.focus_set()) 
