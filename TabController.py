@@ -326,7 +326,7 @@ class TabController:
 
                 # is{num_strings, capo, tuning, user_chords}
                 meta = result
-                self.changeStringCount(result["num_strings"])
+                #self.changeStringCount(result["num_strings"])
                 #update string count dropdown
                 self.controls.tuning_modal.string_var.set(str(self.tab.strings))
 
@@ -354,11 +354,16 @@ class TabController:
                 self.selected_tuning = None  # nothing currently selected
 
                 # update chord combobox 
-                self.controls.chordChoice['values'] = list(presets.user_chords.keys())
-                 
+                chord_names = list(presets.user_chords.keys())
+                self.controls.chordChoice['values'] = chord_names
+
+                # auto-select first chord if any exist
+                if chord_names:
+                    self.controls.chordChoice.set(chord_names[0])
                 self.changeCapo(result["capo"])
                 self.controls.tuning_modal.capo_var.set(str(result["capo"]))
                 #rerender
+                self.tabCanvas.renderScreen()
                 self.tabCanvas.renderTab()
                 
                 messagebox.showinfo("Load Successful", f"Tab loaded from:\n{filename}")

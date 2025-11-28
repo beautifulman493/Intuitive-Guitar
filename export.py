@@ -141,7 +141,7 @@ def loadCSV(tab, filename):
         except ValueError:
             raise ValueError("Header numeric fields (strings or capo) are invalid")
         
-        # Parse chords JSON if present
+        # parse chords JSON if present
         user_chords = {}
         if len(header) >= 4 and header[3].strip() != "": #LOOK INTO THIS MORE!
             try:
@@ -201,35 +201,35 @@ def loadCSV(tab, filename):
     
 
 def export_to_PDF(tab, filename="fpdf_example.pdf"):
+    """This function exports the tab into a pdf file that is easy to view
+      and can be printed for offline use
+    """
     pdf = FPDF()
     pdf.add_page()
     pdf.set_font("Courier", size=12)
-    pdf.set_auto_page_break(auto=True, margin=15)
+    # turned off auto page breaks so measure isn't split between pages anymore
+    pdf.set_auto_page_break(auto=False)
     tab_lines = [] 
     index = 0
 
+    notes_per_line = 23
+    min_positions = 23
 
-    notes_per_line=23
-    min_positions=23
-
-
-    # Find the rightmost note position
+    # find the rightmost note position
     max_pos = 0
     for string in range(tab.strings):
         for pos in range(tab.length):
             if tab.data[string, pos] >= 0:
                 max_pos = max(max_pos, pos)
     
-    # Add some buffer space after the last note
     if max_pos > 0:
         max_pos = max_pos + 5
     
-    # Ensure we show at least min_positions, but expand if needed
     max_pos = max(max_pos, min_positions)
-    max_pos = min(max_pos, tab.length)  # Don't exceed actual length
+    max_pos = min(max_pos, tab.length)  
     
 
-    # Write header
+    # write header
     tab_lines.append("=" * 70)
     tab_lines.append("Guitar Tab")
     tab_lines.append("=" * 70)
@@ -239,11 +239,23 @@ def export_to_PDF(tab, filename="fpdf_example.pdf"):
         tab_lines.append(f"Capo: {tab.capo}")
     tab_lines.append("") 
         
-    # Split into chunks for readability
+    # Decide measures per page based on string count (this fixes the page break issue we had)
+    if tab.strings == 6:
+        measures_per_page = 6
+    elif tab.strings == 7:
+        measures_per_page = 5
+    elif tab.strings == 8:
+        measures_per_page = 4
+    else:
+        measures_per_page = 6  
+
+    first_page = True
+
+    #Split into chunks
     start_pos = 0
     chunk_number = 1
+    measures_on_page = 0
         
- 
     while start_pos < max_pos:
         end_pos = min(start_pos + notes_per_line, max_pos)
         
@@ -266,9 +278,9 @@ def export_to_PDF(tab, filename="fpdf_example.pdf"):
                 note = int(tab.data[string, pos])
                 if note >= 0:
                     # Format note with proper spacing (3 chars per position)
-                    if note >= 100 and note <106:
+                    if note >= 100 and note < 106:
                         value = note % 100
-                        line += "-"+presets.symbols[int(value)][1]+"-"
+                        line += "-" + presets.symbols[int(value)][1] + "-"
                     elif note < 10:
                         line += f"-{note}-"
                     else:
@@ -276,7 +288,7 @@ def export_to_PDF(tab, filename="fpdf_example.pdf"):
                 else:
                     line += "---"
             
-            # Close the line with a pipe
+            # Close the line
             line += "|"
             tab_lines.append(line)
         
@@ -284,16 +296,27 @@ def export_to_PDF(tab, filename="fpdf_example.pdf"):
         tab_lines.append("")
         start_pos = end_pos
         chunk_number += 1
-    
+
+        #track measures per page and insert manual page break when needed
+        measures_on_page += 1
+        if measures_on_page >= measures_per_page and start_pos < max_pos:
+            tab_lines.append("__PAGE_BREAK__")
+            measures_on_page = 0
+        
+        # After the first page of an 8-string tab, write 1 extra measure sso space isnt wasted
+        if tab.strings == 8 and first_page:
+            measures_per_page += 1    # increase from 4 to 5
+            first_page = False
 
     for line in tab_lines:
         if line is None:
             continue
+        if line == "__PAGE_BREAK__":
+            pdf.add_page()
+            continue
         pdf.cell(0, pdf.font_size * 1.2, txt=line, ln=1)
 
     pdf.output(filename)
-
-    print(f"PDF '{filename}' created successfully using FPDF.")
 
 
 
