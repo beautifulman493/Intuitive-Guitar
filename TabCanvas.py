@@ -9,6 +9,8 @@ if TYPE_CHECKING: # allows for proper vscode autocomplete when using methods fro
     from TabController import TabController
 
 class TabCanvas:
+    """Handles the canvas frame (canvas + scrollbar + capo indicator), including
+    the basic controls for it. """
     def __init__(self, root, controller: 'TabController'):
 
         self.controller = controller
@@ -160,6 +162,7 @@ class TabCanvas:
         # Note: tuningLabelClick is now handled via on_mouse_press instead of tag_bind
         
     def renderTab(self):
+        """Like renderScreen, but completely rerenders everything."""
         self.renderedSegments = set()
         self.canvas.delete("all")
         self.renderScreen() 
@@ -336,8 +339,9 @@ class TabCanvas:
         if self.resize_debounce_id:
             self.controller.root.after_cancel(self.resize_debounce_id)
 
+        # this fixes the lag, however makes everything blank while resizing - we decided against it
         # self.canvas.delete("all") 
-        # self.renderedSegments.clear() # this fixes the lag, however makes everything blank while resizing 
+        # self.renderedSegments.clear() 
 
         self.resize_debounce_id = self.controller.root.after(150, self.resize_done)
     def resize_done(self):

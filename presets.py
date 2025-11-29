@@ -1,3 +1,6 @@
+"""Contains many dictionaries such as tunings and ui sizes. The sizes are all scaled
+by resolution, to stay constant regardless of what resolution the user has. """
+
 tuning_presets = {
             6: {
                 "Standard": ['E', 'A', 'D', 'G', 'B', 'E'],

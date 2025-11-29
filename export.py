@@ -4,7 +4,7 @@ import presets
 from fpdf import FPDF
 import json
 import os
-
+"""This module contains the methods for exporting"""
 def formattedPrint(tab):
         for string in range(tab.strings):
             for idx in range(tab.length):
@@ -12,7 +12,6 @@ def formattedPrint(tab):
                     print(int(tab.data[string][idx]), end=" ")
                 else:
                     print('-', end=" ")
-                    #The 2 character numbers mess with the spacing currently, need to address that
             print('\n')
     
 def exportToASCII(tab, filename, notes_per_line=60, min_positions=50):

@@ -2,6 +2,7 @@ import tkinter as tk
 import presets
 
 class Modal(tk.Toplevel):
+    """Base modal class, inherited by a few classes within UserControls.py"""
     def __init__(self, root, title):
         super().__init__(root) # initialize the modal TopLevel
 

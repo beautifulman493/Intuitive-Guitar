@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from TabController import TabController
 
 class UserControls:
+    """Handles most of the widgets for the software, including some modal windows."""
     def __init__(self, root, controller: 'TabController'):
 
         # shorthands
@@ -137,6 +138,8 @@ class UserControls:
         self.new_chord_modal.show()
         
 class TuningModal(Modal):
+    """Modal that contains the widgets related to tuning:
+    string count, tuning, transposing, capo"""
     def __init__(self, root, controller: 'TabController'):
         super().__init__(root, "Tuning") 
 
@@ -210,6 +213,7 @@ class TuningModal(Modal):
         capo_dropdown.pack(side=tk.LEFT)
 
 class NewChordModal(Modal):
+    """Modal that allows the user to name a new chord"""
     def __init__(self, root, controller: 'TabController'):
         super().__init__(root, "Create New Chord") 
         padding = presets.padding
@@ -225,6 +229,7 @@ class NewChordModal(Modal):
                               fg="white", bg=presets.colors["button_grey"])
         saveChord.pack()
 class HelpModal(Modal):
+    """Modal that shows the user information about each aspect of the software."""
     def __init__(self, root, controller: 'TabController'):
         super().__init__(root, "Help") 
         self.topics = tk.Listbox(self, font=("Helvetica", presets.ui_size["help_font"]),
