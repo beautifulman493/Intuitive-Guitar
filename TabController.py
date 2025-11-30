@@ -519,7 +519,7 @@ class TabController:
             return
         
         self.copy()
-        self.delete()
+        self.deleteCell()
 
 if __name__ == "__main__": # replacement for main (it used to be a separate file)
     app = TabController()
