@@ -45,7 +45,7 @@ class UserControls:
         editOptions.add_command(label="Undo          Ctrl+Z", command=controller.undo)
         editOptions.add_command(label="Redo          Ctrl+Y", command=controller.redo)
         editOptions.add_command(label="Copy          Ctrl+C", command=controller.copy)
-        editOptions.add_command(label="Cut             Ctrl+X", command=lambda:print("CUT PLACEHOLDER"))
+        editOptions.add_command(label="Cut             Ctrl+X", command=controller.cut)
         editOptions.add_command(label="Paste          Ctrl+V", command=controller.paste)
         editOptions.add_command(label="Deselect     Ctrl+D", command=controller.deselectCell)
         editOptions.add_command(label="Delete         Del", command=controller.deleteCell)

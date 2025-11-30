@@ -507,6 +507,16 @@ class TabController:
                         self.tab.data[target_string, target_col] = value
 
             self.tabCanvas.renderTab()
+    
+    def cut(self):
+        """Copies and deletes contents of current cells"""
+        coords = self.tab.getCurrCoords()
+        
+        if not coords:
+            return
+        
+        self.copy()
+        self.delete()
 
 if __name__ == "__main__": # replacement for main (it used to be a separate file)
     app = TabController()
