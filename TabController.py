@@ -15,7 +15,17 @@ class TabController:
             pass
         self.root = tk.Tk()
         self.root.title("Guitar Tab Creator")
-        self.root.iconbitmap("images/appIcon.ico")
+        
+        import os
+
+        base = os.path.dirname(os.path.abspath(__file__))
+        icon_path = os.path.join(base, "images", "appIcon.ico")
+
+        try:
+            self.root.iconbitmap(icon_path)
+        except Exception as e:
+            print("Failed to load icon", e)
+
         self.screen_height = self.root.winfo_screenheight()
         presets.set_scale(self.screen_height) # set scaling so widgets are correct size for resolution 
         screen_width = self.root.winfo_screenwidth()
@@ -35,6 +45,9 @@ class TabController:
         #Add undo/redo stacks
         self.stackUndo = []
         self.stackRedo = []
+
+        #Initialize clipboard for copy, cut, and paste
+        self.clipboard = None
 
         self.root.bind("<Key>", self.keyPressed)
         self.root.bind("<Button-1>", lambda e: e.widget.focus_set()) 
@@ -438,28 +451,28 @@ class TabController:
         self.tabCanvas.renderTab() 
 
     def copy(self):
+        """If contents of cell(s) is valid, copy to the clipboard"""
+        
         coords = self.tab.getCurrCoords()
-
         if not coords:
             return
 
-        # ---- SINGLE CELL COPY ----
+        #If only 1 cell is selected, copy
         if len(coords) == 1:
+            
             string, col = coords[0]
             note = self.tab.getNote(string, col)
 
             if note == -1:
-                # Empty cell, can't copy
                 return
 
             self.clipboard = {
                 "type": "single",
                 "data": note
             }
-
             return
 
-        # ---- BOX COPY ----
+        #If multiple cells are selected, copy
         strings = [s for s, c in coords]
         cols = [c for s, c in coords]
 
@@ -467,7 +480,6 @@ class TabController:
         max_string = max(strings)
         min_col = min(cols)
         max_col = max(cols)
-
         block = []
 
         for s in range(min_string, max_string + 1):
@@ -482,22 +494,26 @@ class TabController:
         }
     
     def paste(self):
-        if not hasattr(self, "clipboard") or not self.clipboard:
-            # Clipboard empty
+        """If clipboard is nonempty, paste contents to selected cell"""
+        
+        #If nothing in clipboard, return
+        if not self.clipboard:
             return
 
         coords = self.tab.getCurrCoords()
+        #If no cell is selected, return
         if not coords:
-            # No paste location selected
             return
 
         start_string, start_col = coords[0]
         self.updateStack()
 
+        #If single value is copied, paste at selected cell
         if self.clipboard["type"] == "single":
             self.tab.data[start_string, start_col] = self.clipboard["data"]
             self.tabCanvas.updateCell(start_string, start_col)
 
+        #If multiple values are copied, paste down and to the right starting at selected cell
         elif self.clipboard["type"] == "block":
             block = self.clipboard["data"]
 
