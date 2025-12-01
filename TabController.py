@@ -6,6 +6,16 @@ import presets
 from TabCanvas import TabCanvas
 from UserControls import UserControls
 import ctypes
+import sys
+import os
+
+def resource_path(relative_path):
+    """ Get absolute path to resource, works for PyInstaller and dev. """
+    try:
+        base_path = sys._MEIPASS       # PyInstaller temp folder
+    except Exception:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(base_path, relative_path)
 
 class TabController:
     def __init__(self):
@@ -15,11 +25,8 @@ class TabController:
             pass
         self.root = tk.Tk()
         self.root.title("Guitar Tab Creator")
-        
-        import os
 
-        base = os.path.dirname(os.path.abspath(__file__))
-        icon_path = os.path.join(base, "images", "appIcon.ico")
+        icon_path = resource_path(os.path.join("images", "appIcon.ico"))
 
         try:
             self.root.iconbitmap(icon_path)
