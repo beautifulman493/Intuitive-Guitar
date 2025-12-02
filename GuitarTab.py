@@ -1,6 +1,7 @@
 import numpy as np
 
 class GuitarTab:
+    """Guitar tab data structure that holds the relevant states of the tab"""
     def __init__(self, strings=6, length=184):
         self.strings = strings
         self.length = length
@@ -125,7 +126,8 @@ class GuitarTab:
     def backspaceAllCells(self):
         coords = self.getCurrCoords()
         for string_idx, column_idx in coords:
-            if self.data[string_idx, column_idx] > 9:
+            # ignore symbols 
+            if self.data[string_idx, column_idx] > 9 and self.data[string_idx, column_idx] < 100:
                 self.data[string_idx, column_idx] = self.data[string_idx, column_idx] // 10
             else:
                 self.data[string_idx, column_idx] = -1
