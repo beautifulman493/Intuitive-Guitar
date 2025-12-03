@@ -5,6 +5,7 @@ from tkinter import ttk
 from Modal import Modal
 from PIL import Image, ImageTk
 from tkinter import messagebox
+from paths import resource_path
 
 if TYPE_CHECKING:
     from TabController import TabController
@@ -72,8 +73,8 @@ class UserControls:
         undoRedoFrame = tk.Frame(controlsPane, bg=colors["dark_grey"])
         undoRedoFrame.grid(row=0, column=8, padx=(0,padding["end_widget"]))
         try:
-            undoImg = Image.open("images/undo.png")
-            redoImg = Image.open("images/redo.png")
+            undoImg = Image.open(resource_path("images/undo.png"))
+            redoImg = Image.open(resource_path("images/redo.png"))
             target_size = ui_size["undo_redo_icon"]
             undoImg = undoImg.resize((target_size, target_size), Image.LANCZOS)
             redoImg = redoImg.resize((target_size, target_size), Image.LANCZOS)
@@ -114,7 +115,7 @@ class UserControls:
                   fg="white", bg=colors["button_grey"]).grid(row=0, column=4) 
 
         try:
-            helpImg = Image.open("images/help.png")
+            helpImg = Image.open(resource_path("images/help.png"))
             target_size = ui_size["help_icon"]
             helpImg = helpImg.resize((target_size, target_size), Image.LANCZOS)
             helpIcon = ImageTk.PhotoImage(helpImg)
