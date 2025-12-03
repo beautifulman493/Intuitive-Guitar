@@ -78,7 +78,7 @@ def exportToASCII(tab, filename, notes_per_line=60, min_positions=50):
                         # Format note with proper spacing (3 chars per position)
                         if note >= 100 and note <106:
                             value = note % 100
-                            line += "-"+presets.symbols[int(value)][1]+"-"
+                            line += "-"+presets.symbols[int(value)][0]+"-"
                         elif note < 10:
                             line += f"-{note}-"
                         else:
@@ -279,7 +279,7 @@ def export_to_PDF(tab, filename="fpdf_example.pdf"):
                     # Format note with proper spacing (3 chars per position)
                     if note >= 100 and note < 106:
                         value = note % 100
-                        line += "-" + presets.symbols[int(value)][1] + "-"
+                        line += "-" + presets.symbols[int(value)][0] + "-"
                     elif note < 10:
                         line += f"-{note}-"
                     else:
