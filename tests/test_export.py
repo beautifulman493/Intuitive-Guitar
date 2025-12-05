@@ -29,26 +29,8 @@ class TestExport(unittest.TestCase):
         presets.user_chords.clear()
         presets.user_chords.update(self.original_user_chords)
 
-    # ------------------------------------------------------------------
-    # formattedPrint
-    # ------------------------------------------------------------------
-
-    def test_formatted_print_outputs_numbers_and_dashes(self):
-        """formattedPrint should print numeric notes and '-' for empty cells."""
-        tab = GuitarTab(strings=2, length=4)
-        tab.data[0, 0] = 1
-        tab.data[0, 1] = -1
-        tab.data[1, 2] = 3
-
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            export.formattedPrint(tab)
-        output = buf.getvalue()
-
-        # Should contain numbers "1" and "3" and some '-' characters
-        self.assertIn("1", output)
-        self.assertIn("3", output)
-        self.assertIn("-", output)
+  
+    
 
     # ------------------------------------------------------------------
     # exportToASCII

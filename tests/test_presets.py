@@ -4,7 +4,7 @@ import copy
 import presets
 
 """This test class was largely generated using OpenAI's ChatGPT 5.1.
-test cases were validated by team members"""
+Test cases were validated by team members"""
 class TestPresets(unittest.TestCase):
     """
     Tests for the presets module:
